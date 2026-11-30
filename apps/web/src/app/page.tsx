@@ -25,7 +25,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "TriageFox: customer chats in, perfect tickets out",
     description:
-      "Open-source AI that turns Crisp conversations into Jira and Trello tickets, with priority, steps to reproduce and screenshots.",
+      "Open-source AI that turns Crisp conversations into Jira, Trello and Linear tickets, with priority, steps to reproduce and screenshots.",
     type: "website",
   },
 };
@@ -71,8 +71,8 @@ const steps = [
   },
   {
     n: 2,
-    title: "Connect Jira or Trello",
-    body: "Approve access, choose the board or project, and check the AI on your last 10 chats.",
+    title: "Connect Jira, Trello or Linear",
+    body: "Approve access, choose the board, project or team, and check the AI on your last 10 chats.",
   },
   {
     n: 3,
@@ -104,7 +104,7 @@ const faq = [
   },
   {
     q: "Is my data safe?",
-    a: "Trello and Jira tokens are encrypted so that the website can store them but only a separate worker can use them. Workspaces are isolated in the database, webhooks are signature-checked, and the code is open for you to read. See the security page for the details.",
+    a: "Trello, Jira and Linear tokens are encrypted so that the website can store them but only a separate worker can use them. Workspaces are isolated in the database, webhooks are signature-checked, and the code is open for you to read. See the security page for the details.",
   },
 ];
 
@@ -131,14 +131,15 @@ export default async function Home() {
         <section className="mx-auto max-w-6xl px-4 pt-16 pb-12 sm:px-6 sm:pt-24">
           <div className="mx-auto max-w-3xl text-center">
             <p className="mb-4 inline-block rounded-full border border-border bg-card px-3 py-1 text-xs font-medium text-muted-foreground">
-              Open source · Crisp → Jira &amp; Trello
+              Open source · Crisp → Jira, Trello &amp; Linear
             </p>
             <h1 className="text-4xl font-bold tracking-tight text-balance sm:text-6xl">
               Customer chats in. <span className="text-primary">Perfect tickets out.</span>
             </h1>
             <p className="mx-auto mt-5 max-w-2xl text-lg text-pretty text-muted-foreground">
-              TriageFox reads your Crisp conversations and creates Jira and Trello tickets for real
-              bugs and feature requests, with priority, steps to reproduce and screenshots attached.
+              TriageFox reads your Crisp conversations and creates Jira, Trello and Linear tickets
+              for real bugs and feature requests, with priority, steps to reproduce and screenshots
+              attached.
             </p>
             <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
               <Link href="/signup" className={buttonVariants({ size: "lg" })}>
@@ -167,13 +168,13 @@ export default async function Home() {
         <section className="border-y border-border bg-muted/30" aria-label="Works with">
           <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-center gap-x-8 gap-y-3 px-4 py-6 text-sm sm:px-6">
             <span className="text-muted-foreground">Works with</span>
-            {["Crisp", "Jira Cloud", "Trello"].map((n) => (
+            {["Crisp", "Jira Cloud", "Trello", "Linear"].map((n) => (
               <span key={n} className="font-semibold">
                 {n}
               </span>
             ))}
             <span className="text-muted-foreground">Coming soon:</span>
-            {["Chatwoot", "Linear", "GitHub Issues", "tawk.to"].map((n) => (
+            {["Chatwoot", "GitHub Issues", "tawk.to"].map((n) => (
               <span key={n} className="text-muted-foreground italic">
                 {n}
               </span>

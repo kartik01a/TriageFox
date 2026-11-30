@@ -13,6 +13,7 @@ const product: Column = {
     { href: "/integrations", label: "Integrations" },
     { href: "/integrations/crisp-to-jira", label: "Crisp to Jira" },
     { href: "/integrations/crisp-to-trello", label: "Crisp to Trello" },
+    { href: "/integrations/crisp-to-linear", label: "Crisp to Linear" },
   ],
 };
 
@@ -61,7 +62,7 @@ export function SiteFooter() {
         <div className="space-y-3">
           <Wordmark />
           <p className="max-w-xs text-sm text-muted-foreground">
-            Open-source AI that turns customer chats into Jira and Trello tickets.
+            Open-source AI that turns customer chats into Jira, Trello and Linear tickets.
           </p>
         </div>
         {columns.map((c) => (

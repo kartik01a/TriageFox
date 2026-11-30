@@ -17,14 +17,14 @@
 
 # TriageFox
 
-TriageFox reads your [Crisp](https://crisp.chat) support chats and turns the ones that need a code change into clean tickets in **Jira** and **Trello**: bugs, UI problems, feature requests and performance issues. Questions like "how do I reset my password?" don't become tickets.
+TriageFox reads your [Crisp](https://crisp.chat) support chats and turns the ones that need a code change into clean tickets in **Jira**, **Trello** and **Linear**: bugs, UI problems, feature requests and performance issues. Questions like "how do I reset my password?" don't become tickets.
 
 <!-- Demo: add the recording as docs/assets/demo.gif, then replace this line with:  ![TriageFox turning a Crisp chat into a Trello card and a Jira issue](docs/assets/demo.gif) -->
 
 ## What it does
 
 - **Writes the ticket for you.** A clear title, a summary, steps to reproduce, expected vs actual, and the screenshots and files the customer sent. Voice notes are transcribed.
-- **Sets a priority from 1 to 5** with a fixed rubric (outage or data loss is 5, a cosmetic glitch is 1), mapped to Jira priorities and Trello label colours.
+- **Sets a priority from 1 to 5** with a fixed rubric (outage or data loss is 5, a cosmetic glitch is 1), mapped to Jira and Linear priorities and Trello label colours.
 - **Never invents due dates.** A date is added only when the customer actually named one ("by Friday").
 - **Follows the conversation.** When the customer adds details later, the same ticket gets a comment instead of a new ticket. Edits your team made by hand are never overwritten.
 - **Merges duplicates.** When a second customer reports the same bug, the first ticket shows "Reported by 2 customers" instead of a copy.
@@ -33,7 +33,7 @@ TriageFox reads your [Crisp](https://crisp.chat) support chats and turns the one
 ## How it works
 
 ```
-Crisp chat ──hook──▶ TriageFox ──(quiet ~3 min)──▶ AI triage ──▶ Jira issue / Trello card
+Crisp chat ──hook──▶ TriageFox ──(quiet ~3 min)──▶ AI triage ──▶ Jira / Linear issue, Trello card
                         │                              │
                         └─ re-reads the conversation   └─ create · update · duplicate · no ticket
 ```
@@ -42,12 +42,12 @@ Crisp chat ──hook──▶ TriageFox ──(quiet ~3 min)──▶ AI triage
 2. It re-reads the conversation from Crisp, and an AI model (OpenAI) decides whether it describes a code change. The model has no tools, and its answer must pass a strict schema.
 3. The ticket is created in every destination you connected, or the existing ticket gets an update.
 
-Design details: [architecture](docs/architecture.md) · [AI triage rules](docs/ai-triage.md) · [Crisp](docs/integrations/crisp.md), [Jira](docs/integrations/jira.md), [Trello](docs/integrations/trello.md).
+Design details: [architecture](docs/architecture.md) · [AI triage rules](docs/ai-triage.md) · [Crisp](docs/integrations/crisp.md), [Jira](docs/integrations/jira.md), [Trello](docs/integrations/trello.md), [Linear](docs/integrations/linear.md).
 
 ## Privacy and security
 
 - **No chat transcripts are stored.** Webhook events are kept as identifiers only, and AI working notes are encrypted.
-- **Credentials are sealed.** Jira and Trello tokens are encrypted with a key pair whose private half only the background worker has. The web app can save them but never read them back.
+- **Credentials are sealed.** Jira, Trello and Linear tokens are encrypted with a key pair whose private half only the background worker has. The web app can save them but never read them back.
 - **Workspaces are isolated** in the data-access layer and again with Postgres row-level security.
 - **Read-only on Crisp.** TriageFox never sends messages or changes conversations.
 
@@ -58,7 +58,7 @@ More in [docs/security.md](docs/security.md). Found a vulnerability? Please foll
 | | Hosted | Self-hosted |
 |---|---|---|
 | Where | [triagefox.com](https://triagefox.com) | Your own server (Docker Compose) |
-| Setup | Install the Crisp plugin, connect Jira or Trello | Register your own Crisp, Trello and Atlassian apps |
+| Setup | Install the Crisp plugin, connect Jira, Trello or Linear | Register your own Crisp, Trello, Atlassian or Linear apps |
 | AI | Included, or bring your own OpenAI key | Your own OpenAI key |
 | Price | Free trial, then a subscription | Free (AGPL-3.0) |
 
@@ -67,7 +67,7 @@ More in [docs/security.md](docs/security.md). Found a vulnerability? Please foll
 ```bash
 git clone https://github.com/kartik01a/TriageFox.git && cd TriageFox
 ./deploy/setup.sh                                   # asks for your domain, generates every secret
-# fill in your Crisp / Trello / Jira / OpenAI / email settings in deploy/.env
+# fill in your Crisp / Trello / Jira / Linear / OpenAI / email settings in deploy/.env
 docker compose -f deploy/docker-compose.yml up -d
 ```
 

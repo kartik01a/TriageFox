@@ -6,13 +6,19 @@ export interface GuideProps {
   slug: string;
   title: string;
   description: string;
-  tool: "Jira" | "Trello";
+  tool: "Jira" | "Trello" | "Linear";
   mapping: [string, string][];
   setup: string[];
   faq: [string, string][];
 }
 
 /** One search-friendly guide page: what the connection does, how the ticket is built, and how to set it up. */
+const OTHERS = [
+  { slug: "crisp-to-jira", label: "Crisp to Jira" },
+  { slug: "crisp-to-trello", label: "Crisp to Trello" },
+  { slug: "crisp-to-linear", label: "Crisp to Linear" },
+];
+
 export async function Guide({ slug, title, description, tool, mapping, setup, faq }: GuideProps) {
   const jsonLd = {
     "@context": "https://schema.org",
@@ -34,10 +40,10 @@ export async function Guide({ slug, title, description, tool, mapping, setup, fa
       <p>
         Customers write to you in Crisp. TriageFox reads each conversation once it goes quiet (or is
         resolved), decides with AI whether it needs a code change, and creates a {tool}{" "}
-        {tool === "Jira" ? "issue" : "card"} for real bugs and feature requests. Questions, billing
-        chats and greetings get no ticket, and the activity log says why. When the customer adds
-        detail, the same {tool === "Jira" ? "issue" : "card"} gets a comment. When another customer
-        reports the same problem, it is merged into the first one.
+        {tool === "Trello" ? "card" : "issue"} for real bugs and feature requests. Questions,
+        billing chats and greetings get no ticket, and the activity log says why. When the customer
+        adds detail, the same {tool === "Trello" ? "card" : "issue"} gets a comment. When another
+        customer reports the same problem, it is merged into the first one.
       </p>
       <h2>How the ticket is built</h2>
       <table>
@@ -75,16 +81,13 @@ export async function Guide({ slug, title, description, tool, mapping, setup, fa
         </div>
       ))}
       <p>
-        Looking for the other one?{" "}
-        <Link
-          href={
-            slug === "crisp-to-jira"
-              ? "/integrations/crisp-to-trello"
-              : "/integrations/crisp-to-jira"
-          }
-        >
-          Crisp to {tool === "Jira" ? "Trello" : "Jira"}
-        </Link>
+        Looking for another tool?{" "}
+        {OTHERS.filter((o) => o.slug !== slug).map((o, i) => (
+          <span key={o.slug}>
+            {i > 0 && " or "}
+            <Link href={`/integrations/${o.slug}`}>{o.label}</Link>
+          </span>
+        ))}
         . Or <a href="/pricing">see pricing</a>.
       </p>
     </ProsePage>

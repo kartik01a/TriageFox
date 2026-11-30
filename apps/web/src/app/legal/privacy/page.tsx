@@ -22,7 +22,7 @@ export default async function PrivacyPage() {
           <strong>do not store the chat transcripts</strong>.
         </li>
         <li>
-          Your Trello and Jira access tokens and your OpenAI key are stored{" "}
+          Your Trello, Jira and Linear access tokens and your OpenAI key are stored{" "}
           <strong>encrypted</strong>.
         </li>
         <li>We don't sell data, and we don't show ads or use advertising trackers.</li>
@@ -64,13 +64,13 @@ export default async function PrivacyPage() {
           <tr>
             <td>
               Workspace: its name, members and roles, settings, connection details (which Crisp
-              website, Trello board or Jira project)
+              website, Trello board, Jira project or Linear team)
             </td>
             <td>To provide the service</td>
             <td>Until deletion</td>
           </tr>
           <tr>
-            <td>Access tokens for Trello and Jira, and your OpenAI key if you add one</td>
+            <td>Access tokens for Trello, Jira and Linear, and your OpenAI key if you add one</td>
             <td>To create tickets and to run the AI for you</td>
             <td>Encrypted; deleted when you disconnect or delete the account</td>
           </tr>
@@ -122,11 +122,11 @@ export default async function PrivacyPage() {
         When a conversation in your Crisp inbox changes, we fetch it from Crisp, remove email
         addresses, phone numbers and card numbers, and send the text and up to four screenshots to{" "}
         <strong>OpenAI</strong> (with your key, or ours) so that it can decide what to do. Files
-        that belong on a ticket are passed from Crisp straight to Trello or Jira. We keep the
-        conversation in memory only while we work on it. We do not use your conversations to train
-        models, and our agreement with OpenAI is for API use, where OpenAI does not train on API
-        data by default. You are responsible for having the right to process your customers' data
-        this way, and for telling your customers where your law requires it.
+        that belong on a ticket are passed from Crisp straight to Trello, Jira or Linear. We keep
+        the conversation in memory only while we work on it. We do not use your conversations to
+        train models, and our agreement with OpenAI is for API use, where OpenAI does not train on
+        API data by default. You are responsible for having the right to process your customers'
+        data this way, and for telling your customers where your law requires it.
       </p>
 
       <h2>Cookies</h2>
@@ -140,7 +140,7 @@ export default async function PrivacyPage() {
       <p>
         Only the service providers needed to run TriageFox, listed on the{" "}
         <a href="/legal/subprocessors">subprocessors page</a>, and the tools you connect yourself
-        (Crisp, Trello, Jira). We may disclose data if the law requires it.
+        (Crisp, Trello, Jira, Linear). We may disclose data if the law requires it.
       </p>
 
       <h2>Where data is processed</h2>

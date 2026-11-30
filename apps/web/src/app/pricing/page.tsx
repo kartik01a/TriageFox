@@ -14,7 +14,7 @@ import { SITE } from "@/lib/site";
 export const metadata: Metadata = {
   title: "Pricing",
   description:
-    "Simple plans for turning customer chats into Trello and Jira tickets. Free trial, no card needed.",
+    "Simple plans for turning customer chats into Trello, Jira and Linear tickets. Free trial, no card needed.",
 };
 
 export default async function PricingPage({

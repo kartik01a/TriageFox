@@ -16,7 +16,7 @@ export const metadata: Metadata = {
     template: "%s · TriageFox",
   },
   description:
-    "Open-source AI that turns customer chats into Jira and Trello tickets, with priority, steps to reproduce and screenshots.",
+    "Open-source AI that turns customer chats into Jira, Trello and Linear tickets, with priority, steps to reproduce and screenshots.",
   metadataBase: new URL(process.env.APP_URL ?? "http://localhost:3000"),
 };
 

@@ -5,7 +5,7 @@ import { SITE } from "@/lib/site";
 export const metadata: Metadata = {
   title: "Security",
   description:
-    "How TriageFox protects your Crisp, Jira and Trello access and your customers' conversations.",
+    "How TriageFox protects your Crisp, Jira, Trello and Linear access and your customers' conversations.",
   alternates: { canonical: "/security" },
 };
 
@@ -15,8 +15,8 @@ export default async function SecurityPage() {
       title="Your data, handled carefully"
       intro={
         <>
-          TriageFox connects to your Crisp, Jira and Trello so it can turn chats into tickets. This
-          is how we protect that access.
+          TriageFox connects to your Crisp, Jira, Trello and Linear so it can turn chats into
+          tickets. This is how we protect that access.
         </>
       }
     >
@@ -29,7 +29,7 @@ export default async function SecurityPage() {
       <p>
         <strong>We never store:</strong> your chat transcripts (we read them from Crisp when needed
         and keep them in memory only), your files and screenshots (they go straight from Crisp to
-        Jira or Trello), or your card details (our payment provider handles those).
+        Jira, Trello or Linear), or your card details (our payment provider handles those).
       </p>
 
       <h2>Encryption</h2>
@@ -89,8 +89,8 @@ export default async function SecurityPage() {
       <h2>Your controls</h2>
       <p>
         Disconnect any tool at any time, remove your OpenAI key, see every decision in the activity
-        log, and ask us to delete your workspace. Revoking TriageFox's access in Atlassian, Trello
-        or Crisp also works immediately and we pause cleanly when it happens.
+        log, and ask us to delete your workspace. Revoking TriageFox's access in Atlassian, Trello,
+        Linear or Crisp also works immediately and we pause cleanly when it happens.
       </p>
 
       <h2>Who else touches data</h2>

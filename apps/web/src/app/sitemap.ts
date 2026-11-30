@@ -12,6 +12,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "/integrations",
     "/integrations/crisp-to-jira",
     "/integrations/crisp-to-trello",
+    "/integrations/crisp-to-linear",
     "/security",
     "/support",
     "/legal/privacy",
