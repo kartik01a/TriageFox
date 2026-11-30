@@ -148,6 +148,10 @@ describe("LinearClient", () => {
           headers,
         })).fn,
       });
+    // Seen live: a missing scope is a refused request, not lost access.
+    await expect(
+      respond(400, "FORBIDDEN", "Invalid scope: `write` required").createLabel("t", "x"),
+    ).rejects.toMatchObject({ kind: "invalid" });
     await expect(respond(400, "AUTHENTICATION_ERROR").organization()).rejects.toMatchObject({
       kind: "auth",
     });

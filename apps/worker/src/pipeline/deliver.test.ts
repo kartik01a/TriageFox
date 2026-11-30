@@ -287,7 +287,10 @@ const linearOk =
         body: {
           data: {
             issueLabels: {
-              nodes: [{ id: "L-chat", name: "from-chat", color: null, isGroup: false, team: null }],
+              nodes: [
+                { id: "L-chat", name: "from-chat", color: null, isGroup: false, team: null },
+                { id: "L-bug", name: "bug", color: null, isGroup: false, team: null },
+              ],
             },
           },
         },
@@ -670,8 +673,9 @@ describe("Linear delivery", () => {
       dueDate: "2026-12-04",
       stateId: "S-triage",
     });
-    // "from-chat" already existed; the "Bug" type label was created on the team.
-    expect(input.labelIds).toEqual(["L-chat", "L-Bug"]);
+    // The type's default label "Bug" matches Linear's existing label (case-insensitive); nothing is created.
+    expect(input.labelIds).toEqual(["L-bug"]);
+    expect(net.calls.some((c) => String(c.body).includes("issueLabelCreate"))).toBe(false);
     expect(input).not.toHaveProperty("projectId");
     expect(await ticket(p.issueId, p.destinationId)).toMatchObject({
       status: "ok",
@@ -701,7 +705,7 @@ describe("Linear delivery", () => {
     const input = linearCreate();
     expect(input).not.toHaveProperty("stateId");
     expect(input).not.toHaveProperty("projectId"); // a project that no longer exists is skipped
-    expect(input.labelIds).toEqual(["L-chat"]);
+    expect(input.labelIds).toEqual([]);
   });
 
   it("uploads the customer's screenshot server side and posts it in one comment", async () => {

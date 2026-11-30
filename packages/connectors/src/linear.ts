@@ -176,7 +176,9 @@ interface GqlError {
 export function classifyLinearError(e: GqlError): ProviderError["kind"] {
   const code = (e.extensions?.code ?? "").toUpperCase();
   const text = `${e.message ?? ""} ${e.extensions?.userPresentableMessage ?? ""}`;
-  if (code === "AUTHENTICATION_ERROR" || code === "FORBIDDEN") return "auth";
+  if (code === "AUTHENTICATION_ERROR") return "auth";
+  // FORBIDDEN is a refused operation (e.g. "Invalid scope: `write` required"), not lost access.
+  if (code === "FORBIDDEN") return "invalid";
   if (code === "RATELIMITED") return "rate_limited";
   if (/entity not found|not found|could not find/i.test(text)) return "not_found";
   return "invalid";

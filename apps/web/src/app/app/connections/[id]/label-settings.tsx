@@ -123,7 +123,8 @@ export function LabelSettings({ id, provider }: { id: string; provider: Provider
               {o.name || `(no name, ${o.color ?? "no colour"})`}
             </option>
           ))}
-          <option value={NEW}>+ New label…</option>
+          {/* Linear labels can't be created with TriageFox's narrow permissions: pick an existing one. */}
+          {provider !== "linear" && <option value={NEW}>+ New label…</option>}
         </Select>
       </div>
     );
@@ -159,7 +160,8 @@ export function LabelSettings({ id, provider }: { id: string; provider: Provider
       {provider === "linear" && (
         <p className="text-sm text-muted-foreground">
           Linear's own priority is set for you (P5 Urgent, P4 High, P3 Medium, P2 and P1 Low). Below
-          are the labels added for each type; a missing label is created on the team.
+          is the label added for each type, chosen from your Linear labels. If the default label
+          doesn't exist in Linear, the issue is created without it.
         </p>
       )}
       <fieldset className="space-y-2">

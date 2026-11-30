@@ -9,7 +9,7 @@ Linear is the next destination after Trello and Jira ([plan](../plans/2026-11-19
 - **Connected as the app** (`actor=app` in Linear's OAuth): issues and comments show "TriageFox" as their creator, and the connection does not depend on the person who connected staying in the company. Connecting needs a Linear workspace admin; the Connect page says so before sending the user to Linear.
 - **Priority:** P5 → Urgent, P4 → High, P3 → Medium, P2 → Low, **P1 → Low**. The ticket text keeps "Priority: 1 (Lowest)" and the reason, so nothing is lost.
 - **Starting state:** the team's **Triage** inbox when the team has triage switched on, otherwise the team's default state. The customer can pick another starting state in the setup.
-- Scopes: `read`, `issues:create`, `comments:create` only.
+- Scopes: `read`, `issues:create`, `comments:create` only. Consequence found in the live test (2026-11-30): creating a label needs `write`, so TriageFox uses only labels that already exist in Linear and skips a missing one, rather than asking for broader access.
 
 ## Alternatives considered
 - **Connected as the user:** any member could connect, but every ticket would look as if that person wrote it, and the connection would break when they leave.
