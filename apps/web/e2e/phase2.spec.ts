@@ -90,7 +90,7 @@ test("the Crisp page rejects forged tokens and is the only page Crisp may frame"
   const text = await forged.text();
   expect(text).not.toContain("Continue in TriageFox");
   expect(forged.headers()["content-security-policy"]).toContain(
-    "frame-ancestors https://app.crisp.chat",
+    "frame-ancestors https://app.crisp.chat https://marketplace.crisp.chat",
   );
   const home = await page.request.get("/");
   expect(home.headers()["content-security-policy"]).toContain("frame-ancestors 'none'");

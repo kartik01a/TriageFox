@@ -15,6 +15,8 @@ export function proxy(request: NextRequest) {
     font: "https://client.crisp.chat",
     style: "https://client.crisp.chat",
     frame: "https://game.crisp.chat",
+    // Crisp shows the plugin page in its inbox (app) and in the Marketplace (review and testing).
+    ancestors: "https://app.crisp.chat https://marketplace.crisp.chat",
   };
 
   // Only the Crisp link page is shown inside Crisp's inbox (iframe widget); nothing else may be framed.
@@ -31,7 +33,7 @@ export function proxy(request: NextRequest) {
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",
-    framable ? "frame-ancestors https://app.crisp.chat" : "frame-ancestors 'none'",
+    framable ? `frame-ancestors ${crisp.ancestors}` : "frame-ancestors 'none'",
     isDev ? "" : "upgrade-insecure-requests",
   ]
     .filter(Boolean)
