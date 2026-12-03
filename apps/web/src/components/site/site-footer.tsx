@@ -1,6 +1,9 @@
 import Link from "next/link";
 import { Wordmark } from "@/components/fox-logo";
+import { isMeasurementId } from "@/lib/analytics";
+import { env } from "@/lib/env";
 import { SITE } from "@/lib/site";
+import { CookieSettingsLink } from "./cookie-settings-link";
 
 type FooterLink = { href: string; label: string; external?: boolean };
 type Column = { title: string; links: FooterLink[] };
@@ -97,7 +100,10 @@ export function SiteFooter() {
           <span>
             © {new Date().getFullYear()} {SITE.name} · Made in India 🇮🇳 by {SITE.operator}
           </span>
-          <span>Open source under AGPL-3.0</span>
+          <span className="flex gap-4">
+            {isMeasurementId(env().GA_MEASUREMENT_ID) && <CookieSettingsLink />}
+            <span>Open source under AGPL-3.0</span>
+          </span>
         </div>
       </div>
     </footer>

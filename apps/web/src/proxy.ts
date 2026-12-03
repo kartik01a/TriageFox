@@ -19,16 +19,26 @@ export function proxy(request: NextRequest) {
     ancestors: "https://app.crisp.chat https://marketplace.crisp.chat",
   };
 
+  // Google Analytics (ADR 0017): allowed only when configured; the loader itself runs only on public pages.
+  const ga = process.env.GA_MEASUREMENT_ID
+    ? {
+        script: " https://www.googletagmanager.com",
+        connect:
+          " https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com",
+        img: " https://*.google-analytics.com https://*.googletagmanager.com",
+      }
+    : { script: "", connect: "", img: "" };
+
   // Only the Crisp link page is shown inside Crisp's inbox (iframe widget); nothing else may be framed.
   const framable = request.nextUrl.pathname === "/crisp/link";
   const csp = [
     "default-src 'self'",
-    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic' ${crisp.script}${isDev ? " 'unsafe-eval'" : ""}`,
+    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic' ${crisp.script}${ga.script}${isDev ? " 'unsafe-eval'" : ""}`,
     // Crisp injects inline styles, so style-src cannot be nonce-only while the widget is enabled.
     `style-src 'self' 'unsafe-inline' ${crisp.style}`,
-    `img-src 'self' blob: data: ${crisp.img}`,
+    `img-src 'self' blob: data: ${crisp.img}${ga.img}`,
     `font-src 'self' ${crisp.font}`,
-    `connect-src 'self' ${crisp.connect}${isDev ? " ws://localhost:*" : ""}`,
+    `connect-src 'self' ${crisp.connect}${ga.connect}${isDev ? " ws://localhost:*" : ""}`,
     `frame-src ${crisp.frame}`,
     "object-src 'none'",
     "base-uri 'self'",

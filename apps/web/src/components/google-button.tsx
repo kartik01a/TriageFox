@@ -25,7 +25,16 @@ function GoogleMark() {
 }
 
 /** Sends the visitor to Google; they come back signed in at `next`. Rendered only when Google is configured. */
-export function GoogleButton({ next, label }: { next: string; label: string }) {
+export function GoogleButton({
+  next,
+  label,
+  onStart,
+}: {
+  next: string;
+  label: string;
+  /** Called when the visitor clicks, before leaving for Google (used for the sign-up analytics event). */
+  onStart?: () => void;
+}) {
   const [busy, setBusy] = useState(false);
   return (
     <div className="space-y-4">
@@ -36,6 +45,7 @@ export function GoogleButton({ next, label }: { next: string; label: string }) {
         disabled={busy}
         onClick={async () => {
           setBusy(true);
+          onStart?.();
           const { error } = await authClient.signIn.social({
             provider: "google",
             callbackURL: next,

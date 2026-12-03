@@ -36,7 +36,11 @@ const rows = [
   ],
   ["Sentry", "Error monitoring", "Error details without message text, cookies or passwords"],
   ["Crisp", "Our own customer-support chat", "What you type to our support, and your email"],
-  ["Google", "Optional “Sign in with Google”", "Name and email, if you choose Google sign-in"],
+  [
+    "Google",
+    "Optional “Sign in with Google”; website analytics (public pages only, with consent)",
+    "Name and email, if you choose Google sign-in; for analytics, pages visited, referrer, device and approximate location, only after you accept",
+  ],
 ];
 
 export default async function SubprocessorsPage() {

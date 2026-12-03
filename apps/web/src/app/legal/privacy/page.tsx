@@ -129,11 +129,20 @@ export default async function PrivacyPage() {
         data this way, and for telling your customers where your law requires it.
       </p>
 
-      <h2>Cookies</h2>
+      <h2 id="cookies">Cookies</h2>
       <p>
-        We use only the cookies needed to keep you signed in and secure (a session cookie and a
-        short-lived verification cookie). We do not use advertising or analytics cookies. Our
-        support chat, powered by Crisp, sets its own cookies when it loads.
+        Inside the product we use only the cookies needed to keep you signed in and secure (a
+        session cookie and a short-lived verification cookie). Our support chat, powered by Crisp,
+        sets its own cookies when it loads.
+      </p>
+      <p>
+        On our public website (the home, pricing, integrations, security, legal, support, sign-up
+        and sign-in pages) we use <strong>Google Analytics</strong>, but only if you click “Accept”
+        in the cookie banner. It tells us which pages are visited, where visitors come from and how
+        many sign up. Google's advertising features are switched off, and Google Analytics never
+        runs inside your workspace, the admin area or the Crisp plugin. You can change your choice
+        at any time with “Cookie settings” at the bottom of each page; saying no removes the Google
+        Analytics cookies. We do not use advertising cookies.
       </p>
 
       <h2>Who we share data with</h2>

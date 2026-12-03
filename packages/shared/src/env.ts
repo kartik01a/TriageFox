@@ -63,6 +63,8 @@ export const webEnvSchema = z.object({
    * published image works for any install; a NEXT_PUBLIC_ variable would be frozen into the build instead.
    */
   SUPPORT_CRISP_WEBSITE_ID: z.string().optional(),
+  /** Google Analytics 4 measurement id (G-…), public website only and after consent (ADR 0017). Not a secret. */
+  GA_MEASUREMENT_ID: z.string().optional(),
 });
 
 export const workerEnvSchema = z.object({

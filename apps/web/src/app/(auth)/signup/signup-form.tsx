@@ -5,6 +5,7 @@ import { type FormEvent, useState } from "react";
 import { GoogleButton } from "@/components/google-button";
 import { Button } from "@/components/ui/button";
 import { Input, Label } from "@/components/ui/input";
+import { trackEvent } from "@/lib/analytics";
 import { authClient } from "@/lib/auth-client";
 
 /** `google`: also offer "Sign up with Google" (hidden once the confirmation email is on its way). */
@@ -41,6 +42,7 @@ export function SignupForm({ next, google }: { next: string; google?: boolean })
       );
       return;
     }
+    trackEvent("sign_up", { method: "email" });
     setSentTo(email);
   }
 
@@ -59,7 +61,13 @@ export function SignupForm({ next, google }: { next: string; google?: boolean })
 
   return (
     <div className="space-y-4">
-      {google && <GoogleButton next={next} label="Sign up with Google" />}
+      {google && (
+        <GoogleButton
+          next={next}
+          label="Sign up with Google"
+          onStart={() => trackEvent("sign_up", { method: "google" })}
+        />
+      )}
       <form method="post" onSubmit={onSubmit} className="space-y-4" noValidate>
         <div>
           <Label htmlFor="name">Your name</Label>

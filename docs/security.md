@@ -199,5 +199,5 @@ Decisions agreed 2026-10-25: no transcript storage, Cloudflare in front, sealed 
 > **Open source**: every line of TriageFox is public on GitHub. You don't have to take our word for any of this.
 > **Infrastructure**: protected by Cloudflare, encrypted backups, security updates applied automatically, and two-factor authentication on all admin access.
 > **You're in control**: choose whether tickets include customer names or conversation links, disconnect any tool at any time, and delete your workspace and all its data whenever you want.
-> **Subprocessors**: Oracle Cloud (hosting), Cloudflare (network), OpenAI (AI analysis), Dodo Payments (billing), Sentry (error tracking), [email provider].
+> **Subprocessors**: Oracle Cloud (hosting), Cloudflare (network), OpenAI (AI analysis), Dodo Payments (billing), Sentry (error tracking), [email provider], Google (optional sign-in; website analytics on public pages only, after consent, [ADR 0017](decisions/0017-website-analytics.md)).
 > **Found a vulnerability?** Email security@triagefox.com. We respond within 48 hours.
