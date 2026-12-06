@@ -9,7 +9,7 @@ Why Crisp first: [decisions/0006](../decisions/0006-crisp-as-mvp-source.md).
 3. A cross-site iframe has no session cookie, so linking continues in a normal tab: *Continue in TriageFox* posts to `/api/crisp/link-ticket`, which **re-verifies** the token (hidden form fields are never trusted) and stores a **single-use ticket** (random 256-bit value, only its hash stored, 15 minute expiry) in `crisp_link_tickets`.
 4. `/app/connections/crisp/link?ticket=…` requires a signed-in **owner/admin**, shows which website will be linked to which workspace, and on confirmation consumes the ticket and inserts the connection **in one transaction**. A website already linked elsewhere is refused by a database unique index (`connections_crisp_website_unique`).
 5. Only `{ websiteId, websiteName }` is stored; nothing secret. `connection.check` marks the link `revoked` when Crisp reports no subscription (plugin uninstalled).
-6. `/crisp/link` is the only page allowed to be framed (CSP `frame-ancestors https://app.crisp.chat https://marketplace.crisp.chat`: the inbox, plus the Marketplace where Crisp's reviewers test plugins); every other page is `frame-ancestors 'none'`.
+6. `/crisp/link` is the only page allowed to be framed (CSP `frame-ancestors https://app.crisp.chat https://beta.app.crisp.chat https://marketplace.crisp.chat`: the inbox, the beta inbox Crisp's reviewers use, and the Marketplace); every other page is `frame-ancestors 'none'`.
 
 Findings: the development token can read the subscription *settings* route (including the per-website token) for trusted websites; the *details* route returns `subscription_not_found` for them. The identity question from Phase 0 is answered by the iframe `token`.
 

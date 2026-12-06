@@ -86,7 +86,7 @@ Decisions agreed 2026-10-25: no transcript storage, Cloudflare in front, sealed 
 - **Headers:**
   - strict nonce-based **CSP**
   - **HSTS**
-  - `frame-ancestors 'none'`, **except** the Crisp plugin settings page, which allows only `app.crisp.chat` and `marketplace.crisp.chat`
+  - `frame-ancestors 'none'`, **except** the Crisp plugin settings page, which allows only `app.crisp.chat`, `beta.app.crisp.chat` (Crisp's beta inbox, asked for by their reviewer) and `marketplace.crisp.chat`
   - `Referrer-Policy: strict-origin-when-cross-origin`
   - a restrictive `Permissions-Policy`
 - **CSRF:** SameSite cookies + Origin/Host checks on every state-changing request.

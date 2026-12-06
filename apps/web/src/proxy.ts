@@ -15,8 +15,8 @@ export function proxy(request: NextRequest) {
     font: "https://client.crisp.chat",
     style: "https://client.crisp.chat",
     frame: "https://game.crisp.chat",
-    // Crisp shows the plugin page in its inbox (app) and in the Marketplace (review and testing).
-    ancestors: "https://app.crisp.chat https://marketplace.crisp.chat",
+    // Crisp shows the plugin page in its inbox (app, and the beta inbox its reviewers use) and in the Marketplace.
+    ancestors: "https://app.crisp.chat https://beta.app.crisp.chat https://marketplace.crisp.chat",
   };
 
   // Google Analytics (ADR 0017): allowed only when configured; the loader itself runs only on public pages.
