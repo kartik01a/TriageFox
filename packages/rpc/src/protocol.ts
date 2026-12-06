@@ -91,6 +91,19 @@ export const rpcMethods = {
       labels: z.array(z.object({ id: z.string(), name: z.string(), color: z.string().nullable() })),
     }),
   },
+  "chatwoot.connect": {
+    input: z.object(orgConn),
+    output: z.object({
+      accountName: z.string(),
+      inboxes: z.array(z.object({ id: z.number(), name: z.string(), channelType: z.string() })),
+    }),
+  },
+  "chatwoot.inboxes": {
+    input: z.object(orgConn),
+    output: z.object({
+      inboxes: z.array(z.object({ id: z.number(), name: z.string(), channelType: z.string() })),
+    }),
+  },
   "crisp.verifyWebsite": {
     input: z.object({ websiteId: z.string().min(1), token: z.string().min(1).max(200) }),
     output: z.object({ valid: z.boolean(), websiteName: z.string().optional() }),

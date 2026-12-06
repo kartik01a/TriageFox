@@ -12,11 +12,12 @@ import {
   revokeLinearToken,
   TrelloClient,
 } from "@triagefox/connectors";
-import { openSecret } from "@triagefox/crypto";
+import { encryptHookSecret, openSecret } from "@triagefox/crypto";
 import { and, eq, schema, withOrg } from "@triagefox/db";
 import { RpcError } from "@triagefox/rpc";
 import type { RpcHandlers } from "@triagefox/rpc/server";
 import { PROVIDER_NAMES } from "@triagefox/shared";
+import { chatwootClient } from "../chatwoot";
 import {
   type Ctx,
   deleteConnection,
@@ -324,6 +325,91 @@ export function createHandlers(ctx: Ctx): RpcHandlers {
       }
     },
 
+    async "chatwoot.connect"({ orgId, connectionId }) {
+      const c = await loadConnection(ctx, orgId, connectionId, "chatwoot");
+      if (c.status !== "pending")
+        throw new RpcError("invalid", "This connection is already set up.");
+      const key = ctx.config.HOOK_SECRETS_KEY;
+      if (!key) {
+        await deleteConnection(ctx, c);
+        throw new RpcError("not_configured", "Chatwoot is not set up on this server.");
+      }
+      const refuse = async (message: string): Promise<never> => {
+        await deleteConnection(ctx, c);
+        throw new RpcError("invalid", message);
+      };
+      let client: Awaited<ReturnType<typeof chatwootClient>>;
+      let profile: Awaited<ReturnType<typeof client.profile>>;
+      try {
+        client = await chatwootClient(ctx, c);
+        profile = await client.profile();
+      } catch (err) {
+        if (err instanceof ProviderError && err.kind === "auth")
+          return refuse(
+            "Chatwoot did not accept this access token. Copy it again from the user's Profile settings.",
+          );
+        if (err instanceof ProviderError && (err.kind === "invalid" || err.kind === "not_found"))
+          return refuse(
+            "TriageFox could not reach the Chatwoot API at that address. Check the address (e.g. https://app.chatwoot.com).",
+          );
+        await deleteConnection(ctx, c);
+        return failWith(ctx, null, "Chatwoot", err);
+      }
+      if (profile.role === null)
+        return refuse(
+          `This user is not a member of Chatwoot account ${String(c.metadata.accountId)}. Check the account id in the Chatwoot address bar.`,
+        );
+      if (profile.role !== "administrator")
+        return refuse(
+          "This Chatwoot user needs the Administrator role, so TriageFox can add its webhook. Change the role under Settings → Agents.",
+        );
+
+      let webhook: { id: number; secret: string };
+      try {
+        webhook = await client.createWebhook(`${ctx.config.APP_URL}/api/webhooks/chatwoot/${c.id}`);
+      } catch (err) {
+        if (err instanceof ProviderError && err.kind === "invalid")
+          return refuse(
+            "Chatwoot did not return a webhook signing secret. TriageFox needs Chatwoot 4.11 or newer.",
+          );
+        await deleteConnection(ctx, c);
+        return failWith(ctx, null, "Chatwoot", err);
+      }
+      try {
+        const inboxes = await client.inboxes();
+        await updateConnection(ctx, c, {
+          status: "active",
+          statusDetail: null,
+          lastVerifiedAt: new Date(),
+          metadata: {
+            ...c.metadata,
+            accountName: profile.accountName ?? `Account ${String(c.metadata.accountId)}`,
+            webhookId: webhook.id,
+            hookSecret: encryptHookSecret(
+              webhook.secret,
+              { orgId: c.orgId, recordId: c.id, purpose: "connection.hookSecret" },
+              key,
+            ),
+            inboxIds: null,
+          },
+        });
+        return { accountName: profile.accountName ?? "Chatwoot", inboxes };
+      } catch (err) {
+        await client.deleteWebhook(webhook.id).catch(() => undefined);
+        await deleteConnection(ctx, c);
+        return failWith(ctx, null, "Chatwoot", err);
+      }
+    },
+
+    async "chatwoot.inboxes"({ orgId, connectionId }) {
+      const c = await loadConnection(ctx, orgId, connectionId, "chatwoot");
+      try {
+        return { inboxes: await (await chatwootClient(ctx, c)).inboxes() };
+      } catch (err) {
+        return failWith(ctx, c, "Chatwoot", err);
+      }
+    },
+
     async "linear.listTeams"({ orgId, connectionId }) {
       const c = await loadConnection(ctx, orgId, connectionId, "linear");
       try {
@@ -373,6 +459,8 @@ export function createHandlers(ctx: Ctx): RpcHandlers {
           await listJiraSites(await jiraAccessToken(ctx, c), ctx.fetch);
         } else if (c.provider === "linear") {
           await (await linearClient(ctx, c)).organization();
+        } else if (c.provider === "chatwoot") {
+          await (await chatwootClient(ctx, c)).profile();
         } else {
           try {
             await crispPlugin(ctx).getSubscriptionToken(String(c.metadata.websiteId));
@@ -474,6 +562,18 @@ export function createHandlers(ctx: Ctx): RpcHandlers {
           ctx.log.warn({ connectionId, err: (err as Error).message }, "linear token revoke failed");
         }
       }
+      if (c.provider === "chatwoot" && c.credentialsSealed && c.metadata.webhookId) {
+        // Remove our webhook from Chatwoot; the access token itself can only be reset by its owner.
+        try {
+          await (await chatwootClient(ctx, c)).deleteWebhook(Number(c.metadata.webhookId));
+          revoked = true;
+        } catch (err) {
+          ctx.log.warn(
+            { connectionId, err: (err as Error).message },
+            "chatwoot webhook removal failed",
+          );
+        }
+      }
       await deleteConnection(ctx, c);
       return { revoked };
     },
@@ -482,7 +582,7 @@ export function createHandlers(ctx: Ctx): RpcHandlers {
 
 async function anyProvider(ctx: Ctx, orgId: string, connectionId: string) {
   // Provider is read from the row itself; loadConnection then re-checks it.
-  for (const p of ["trello", "jira", "linear", "crisp"] as const) {
+  for (const p of ["trello", "jira", "linear", "crisp", "chatwoot"] as const) {
     try {
       await loadConnection(ctx, orgId, connectionId, p);
       return p;

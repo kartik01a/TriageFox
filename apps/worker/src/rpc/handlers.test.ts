@@ -1,5 +1,12 @@
 import { randomUUID } from "node:crypto";
-import { generateKeyPair, openSecret, type PrivateKeyring, sealSecret } from "@triagefox/crypto";
+import {
+  decryptHookSecret,
+  generateHookSecretsKey,
+  generateKeyPair,
+  openSecret,
+  type PrivateKeyring,
+  sealSecret,
+} from "@triagefox/crypto";
 import { createDb, eq, schema, withOrg } from "@triagefox/db";
 import { RpcError } from "@triagefox/rpc";
 import type { RpcHandlers } from "@triagefox/rpc/server";
@@ -28,7 +35,12 @@ function fakeFetch(routes: Routes) {
   return { fn, calls };
 }
 
-function makeHandlers(fetchImpl: typeof fetch): RpcHandlers {
+const hookKey = generateHookSecretsKey();
+
+function makeHandlers(
+  fetchImpl: typeof fetch,
+  overrides: Partial<Ctx["config"]> = {},
+): RpcHandlers {
   const ctx: Ctx = {
     db,
     redis,
@@ -55,7 +67,10 @@ function makeHandlers(fetchImpl: typeof fetch): RpcHandlers {
       CRISP_PLUGIN_ID: "ident",
       CRISP_PLUGIN_KEY: "pkey",
       CRISP_PLUGIN_UUID: "plugin-uuid",
+      HOOK_SECRETS_KEY: hookKey,
+      CHATWOOT_ALLOW_PRIVATE: false,
       keyring,
+      ...overrides,
     } as Ctx["config"],
   };
   return createHandlers(ctx);
@@ -63,7 +78,7 @@ function makeHandlers(fetchImpl: typeof fetch): RpcHandlers {
 
 async function insertConnection(
   orgId: string,
-  provider: "trello" | "jira" | "linear" | "crisp",
+  provider: "trello" | "jira" | "linear" | "crisp" | "chatwoot",
   creds: unknown | null,
   extra: Partial<typeof schema.connections.$inferInsert> = {},
 ) {
@@ -376,6 +391,141 @@ describe("linear", () => {
     });
     expect(out.revoked).toBe(true);
     expect(calls[0]).toContain("token=LR-9");
+    expect(await getConn(orgA, id)).toBeUndefined();
+  });
+});
+
+describe("chatwoot", () => {
+  // A self-hosted Chatwoot on a private address, so no DNS is needed in tests.
+  const selfhost = { APP_MODE: "selfhost", CHATWOOT_ALLOW_PRIVATE: true } as const;
+  // The same Chatwoot account can be connected only once, so each test gets its own address.
+  const m = () => ({ baseUrl: `http://cw-${randomUUID().slice(0, 8)}.internal`, accountId: 7 });
+  const chatwoot =
+    (
+      opts: { role?: string; status?: number; calls?: string[]; secret?: string | null } = {},
+    ): Routes =>
+    (url, init) => {
+      opts.calls?.push(`${init.method ?? "GET"} ${url.pathname}`);
+      if (opts.status) return { status: opts.status, body: {} };
+      if (url.pathname === "/api/v1/profile")
+        return {
+          body: {
+            id: 3,
+            name: "TriageFox",
+            accounts: [{ id: 7, name: "Acme", role: opts.role ?? "administrator" }],
+          },
+        };
+      if (url.pathname === "/api/v1/accounts/7/inboxes")
+        return {
+          body: { payload: [{ id: 1, name: "Website", channel_type: "Channel::WebWidget" }] },
+        };
+      if (url.pathname === "/api/v1/accounts/7/webhooks" && init.method === "POST")
+        return {
+          body: {
+            payload: {
+              webhook: {
+                id: 55,
+                ...(opts.secret === null
+                  ? {}
+                  : { secret: opts.secret ?? "HOOK-SECRET-24-CHARS-XYZ" }),
+              },
+            },
+          },
+        };
+      if (url.pathname === "/api/v1/accounts/7/webhooks/55") return { body: {} };
+      return undefined;
+    };
+
+  it("checks the role, adds the webhook and stores its secret encrypted (never the token)", async () => {
+    const id = await insertConnection(
+      orgA,
+      "chatwoot",
+      { accessToken: "CW-TOKEN" },
+      { metadata: m() },
+    );
+    const calls: string[] = [];
+    const out = await makeHandlers(fakeFetch(chatwoot({ calls })).fn, selfhost)["chatwoot.connect"](
+      {
+        orgId: orgA,
+        connectionId: id,
+      },
+    );
+    expect(out).toEqual({
+      accountName: "Acme",
+      inboxes: [{ id: 1, name: "Website", channelType: "Channel::WebWidget" }],
+    });
+    expect(calls).toContain("POST /api/v1/accounts/7/webhooks");
+    const row = await getConn(orgA, id);
+    expect(row?.status).toBe("active");
+    expect(row?.metadata).toMatchObject({ accountName: "Acme", webhookId: 55, inboxIds: null });
+    const stored = JSON.stringify(row?.metadata);
+    expect(stored).not.toMatch(/CW-TOKEN|HOOK-SECRET/);
+    expect(
+      decryptHookSecret(
+        String(row?.metadata.hookSecret),
+        { orgId: orgA, recordId: id, purpose: "connection.hookSecret" },
+        hookKey,
+      ),
+    ).toBe("HOOK-SECRET-24-CHARS-XYZ");
+  });
+
+  it("refuses an agent (not administrator) before adding anything, and removes the connection", async () => {
+    const id = await insertConnection(orgA, "chatwoot", { accessToken: "T" }, { metadata: m() });
+    const calls: string[] = [];
+    await expect(
+      makeHandlers(fakeFetch(chatwoot({ role: "agent", calls })).fn, selfhost)["chatwoot.connect"]({
+        orgId: orgA,
+        connectionId: id,
+      }),
+    ).rejects.toMatchObject({ code: "invalid", message: expect.stringContaining("Administrator") });
+    expect(calls.some((c) => c.startsWith("POST"))).toBe(false);
+    expect(await getConn(orgA, id)).toBeUndefined();
+  });
+
+  it("explains a bad token, an old Chatwoot without signing secrets, and a wrong account id", async () => {
+    const run = async (routes: Routes, metadata = m()) => {
+      const id = await insertConnection(orgA, "chatwoot", { accessToken: "T" }, { metadata });
+      const err = await makeHandlers(fakeFetch(routes).fn, selfhost)
+        ["chatwoot.connect"]({
+          orgId: orgA,
+          connectionId: id,
+        })
+        .catch((e: RpcError) => e);
+      expect(await getConn(orgA, id)).toBeUndefined();
+      return (err as RpcError).message;
+    };
+    expect(await run(chatwoot({ status: 401 }))).toMatch(/access token/);
+    expect(await run(chatwoot({ secret: null }))).toMatch(/4\.11/);
+    expect(await run(chatwoot(), { ...m(), accountId: 8 })).toMatch(/not a member/);
+  });
+
+  it("hosted refuses a Chatwoot on a private address", async () => {
+    const id = await insertConnection(
+      orgA,
+      "chatwoot",
+      { accessToken: "T" },
+      { metadata: { baseUrl: "http://127.0.0.1:3010", accountId: 7 } },
+    );
+    const f = fakeFetch(chatwoot());
+    await expect(
+      makeHandlers(f.fn)["chatwoot.connect"]({ orgId: orgA, connectionId: id }),
+    ).rejects.toMatchObject({ code: "invalid" });
+    expect(f.calls).toHaveLength(0);
+  });
+
+  it("disconnect removes our webhook at Chatwoot and deletes our copy", async () => {
+    const id = await insertConnection(
+      orgA,
+      "chatwoot",
+      { accessToken: "T" },
+      { status: "active", metadata: { ...m(), webhookId: 55 } },
+    );
+    const calls: string[] = [];
+    const out = await makeHandlers(fakeFetch(chatwoot({ calls })).fn, selfhost)[
+      "connection.disconnect"
+    ]({ orgId: orgA, connectionId: id });
+    expect(out.revoked).toBe(true);
+    expect(calls).toContain("DELETE /api/v1/accounts/7/webhooks/55");
     expect(await getConn(orgA, id)).toBeUndefined();
   });
 });
