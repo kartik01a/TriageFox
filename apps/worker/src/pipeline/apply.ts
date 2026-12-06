@@ -124,9 +124,7 @@ export async function applyResult(args: {
               { ...a, type: a.type, priority: a.priority },
               {
                 reportedBy: customerName ?? "1 customer",
-                sourceUrl: automation.settings.includeSourceLink
-                  ? `https://app.crisp.chat/website/${conversation.websiteId}/inbox/${conversation.sessionId}/`
-                  : undefined,
+                sourceUrl: automation.settings.includeSourceLink ? conversation.url : undefined,
               },
             ),
             type: a.type,

@@ -98,7 +98,7 @@ export async function dryRun(
       results.push({
         when: conversation.updatedAt,
         snippet: redact((firstCustomer.text ?? "").replace(/\s+/g, " ").slice(0, 120)).text,
-        conversationUrl: `https://app.crisp.chat/website/${websiteId}/inbox/${conversation.sessionId}/`,
+        conversationUrl: conversation.url,
         decision: a.kind,
         category: a.category,
         type: a.type,

@@ -22,6 +22,9 @@ let ctx: Ctx;
 const conv = (messages: CrispConversation["messages"] = []): CrispConversation => ({
   sessionId: "sess",
   websiteId: "w",
+  sourceId: "sess",
+  url: "https://app.crisp.chat/website/w/inbox/sess/",
+  fileHosts: ["storage.crisp.chat"],
   state: "open",
   updatedAt: Date.now(),
   customer: {},

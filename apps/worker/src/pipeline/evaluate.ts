@@ -3,13 +3,14 @@ import { and, eq, schema, withOrg } from "@triagefox/db";
 import { type EvaluatePayload, withLock } from "@triagefox/pipeline";
 import { DelayedError, type Job, UnrecoverableError } from "bullmq";
 import type { PipelineDeps } from "./deps";
+import { chatSource } from "./sources";
 
 export type EvaluateResult =
   | { status: "evaluated"; messages: number }
   | { status: "unchanged" }
   | { status: "no_customer_messages" }
   | { status: "inactive" } // connection revoked, automation disabled or thread gone
-  | { status: "gone" }; // the conversation no longer exists at Crisp
+  | { status: "gone" }; // the conversation no longer exists at the source
 
 async function loadContext(deps: PipelineDeps, { orgId, threadId }: EvaluatePayload) {
   return withOrg(deps.db, orgId, async (tx) => {
@@ -34,6 +35,7 @@ async function markConnectionRevoked(
   deps: PipelineDeps,
   orgId: string,
   connectionId: string,
+  provider: string,
   detail: string,
 ) {
   const [before] = await withOrg(deps.db, orgId, (tx) =>
@@ -49,9 +51,7 @@ async function markConnectionRevoked(
       .where(and(eq(schema.connections.id, connectionId), eq(schema.connections.orgId, orgId))),
   );
   if (before && before.status !== "revoked")
-    await deps
-      .onRevoked?.({ orgId, id: connectionId, provider: "crisp", detail })
-      .catch(() => undefined);
+    await deps.onRevoked?.({ orgId, id: connectionId, provider, detail }).catch(() => undefined);
 }
 
 async function recordError(deps: PipelineDeps, p: EvaluatePayload, message: string) {
@@ -77,8 +77,8 @@ export async function evaluateThread(
   const ctx = await loadContext(deps, payload);
   if (!ctx || ctx.connection.status !== "active" || !ctx.automation.enabled)
     return { status: "inactive" };
-  const websiteId = String(ctx.connection.metadata.websiteId ?? "");
-  if (!websiteId) return { status: "inactive" };
+  const source = chatSource(deps, ctx.connection);
+  if (!source) return { status: "inactive" };
 
   // A busy lock throws LockBusyError, which BullMQ retries shortly.
   const { result, startedAt } = await withLock(
@@ -91,9 +91,9 @@ export async function evaluateThread(
       if (!fresh) return { result: { status: "inactive" } as EvaluateResult, startedAt: started };
       const { thread, automation } = fresh;
 
-      let conversation: Awaited<ReturnType<ReturnType<PipelineDeps["crisp"]>["fetchConversation"]>>;
+      let conversation: Awaited<ReturnType<typeof source.fetchConversation>>;
       try {
-        conversation = await deps.crisp().fetchConversation(websiteId, thread.sourceId);
+        conversation = await source.fetchConversation(thread.sourceId);
       } catch (err) {
         if (err instanceof ProviderError) {
           if (err.kind === "auth") {
@@ -101,12 +101,13 @@ export async function evaluateThread(
               deps,
               payload.orgId,
               fresh.connection.id,
-              "Crisp no longer allows access. Reinstall the TriageFox plugin to reconnect.",
+              source.provider,
+              source.revokedDetail,
             );
-            throw new UnrecoverableError("crisp_auth");
+            throw new UnrecoverableError(`${source.provider}_auth`);
           }
           if (err.kind === "not_found") {
-            await recordError(deps, payload, "The conversation no longer exists in Crisp.");
+            await recordError(deps, payload, source.goneDetail);
             return { result: { status: "gone" } as EvaluateResult, startedAt: started };
           }
         }

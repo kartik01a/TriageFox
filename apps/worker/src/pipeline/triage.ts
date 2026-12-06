@@ -9,7 +9,7 @@ import {
   type TriageMessage,
   type TriageResult,
 } from "@triagefox/ai";
-import { CRISP_FILE_HOSTS, type SafeDownloadOptions } from "@triagefox/connectors";
+import type { SafeDownloadOptions } from "@triagefox/connectors";
 import { openSecret, type PrivateKeyring, sealSecret } from "@triagefox/crypto";
 import { and, eq, gte, inArray, schema, sql, withOrg } from "@triagefox/db";
 import type { DeliverPayload, UpdatePayload } from "@triagefox/pipeline";
@@ -56,7 +56,7 @@ export interface TriageDeps {
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /**
- * Crisp message -> what the AI sees. Files are only shown when they live on Crisp's own storage host.
+ * Source message -> what the AI sees. Files are only shown when they live on the source's own file hosts.
  * A transcribed voice message (ADR 0014) keeps its attachment and gets the transcript as its text.
  */
 export function toAiMessages(
@@ -68,7 +68,7 @@ export function toAiMessages(
     if (m.kind === "text") return { ...base, text: m.text };
     const file = m.file;
     const transcript = transcripts.get(m.fingerprint);
-    if (file && isCrispFileUrl(file.url))
+    if (file && isTrustedFileUrl(file.url, conversation.fileHosts))
       return {
         ...base,
         ...(transcript ? { text: `(voice message, transcribed) ${transcript}` } : {}),
@@ -78,10 +78,10 @@ export function toAiMessages(
   });
 }
 
-function isCrispFileUrl(raw: string) {
+function isTrustedFileUrl(raw: string, hosts: string[]) {
   try {
     const u = new URL(raw);
-    return u.protocol === "https:" && CRISP_FILE_HOSTS.includes(u.hostname);
+    return u.protocol === "https:" && hosts.includes(u.hostname);
   } catch {
     return false;
   }

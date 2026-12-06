@@ -1,4 +1,8 @@
-import type { CrispConversation, CrispConversationRef } from "@triagefox/connectors";
+import type {
+  ChatConversation,
+  CrispConversation,
+  CrispConversationRef,
+} from "@triagefox/connectors";
 import type { Db, schema } from "@triagefox/db";
 import type { Queue } from "bullmq";
 import type { Redis } from "ioredis";
@@ -17,7 +21,7 @@ export interface TriageInput {
   thread: Thread;
   automation: Automation;
   /** Held in memory for this call only. Never persisted, never logged. */
-  conversation: CrispConversation;
+  conversation: ChatConversation;
 }
 
 /** Phase 4 plugs the AI analysis in here. Until then evaluation fetches and records progress only. */

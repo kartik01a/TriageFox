@@ -39,6 +39,9 @@ const action = (over: Partial<ModelAction>): ModelAction => ({
 const conv = (id: string, text: string): CrispConversation => ({
   sessionId: id,
   websiteId: "w",
+  sourceId: id,
+  url: `https://app.crisp.chat/website/w/inbox/${id}/`,
+  fileHosts: ["storage.crisp.chat"],
   state: "open",
   updatedAt: Date.now(),
   customer: {},

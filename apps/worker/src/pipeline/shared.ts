@@ -1,6 +1,5 @@
 import {
-  CRISP_FILE_HOSTS,
-  type CrispMessage,
+  type ChatMessage,
   type LinearClient,
   ProviderError,
   type SafeDownloadOptions,
@@ -17,7 +16,7 @@ import {
   type TicketType,
 } from "@triagefox/shared";
 import type { Ctx } from "../rpc/context";
-import type { CrispSource } from "./deps";
+import { chatSource, type SourceDeps } from "./sources";
 
 type Destination = typeof schema.automationDestinations.$inferSelect;
 type Connection = typeof schema.connections.$inferSelect;
@@ -46,9 +45,8 @@ const TYPE_COLOR: Record<TicketType, string> = {
 };
 export const priorityLabelName = (p: Priority) => `P${p} ${PRIORITY_NAMES[p]}`;
 
-export interface DeliverDeps {
+export interface DeliverDeps extends SourceDeps {
   ctx: Ctx;
-  crisp: () => CrispSource;
   /** Tests inject the file host / resolver here. */
   download?: Partial<SafeDownloadOptions>;
 }
@@ -205,31 +203,37 @@ export function trelloPriorityLabelIds(config: TrelloConfig) {
   );
 }
 
-export interface FileDeps {
-  crisp: () => CrispSource;
+export interface FileDeps extends SourceDeps {
   /** Tests inject the file host / resolver here. */
   download?: Partial<SafeDownloadOptions>;
 }
 
-/** Customer files for a ticket: looked up in the live conversation (never stored) and downloaded safely. */
+/**
+ * Customer files for a ticket: looked up in the live conversation (never stored) and downloaded safely,
+ * only from the hosts that conversation's source serves files from.
+ */
 export function fileTools(deps: FileDeps) {
+  const hostsByUrl = new Map<string, string[]>();
   return {
-    async filesFor(ids: string[], sourceConnection: Connection, sessionId: string) {
+    async filesFor(ids: string[], sourceConnection: Connection, sourceId: string) {
       if (ids.length === 0) return [];
-      const websiteId = String(sourceConnection.metadata.websiteId ?? "");
-      const conversation = await deps.crisp().fetchConversation(websiteId, sessionId);
+      const source = chatSource(deps, sourceConnection);
+      if (!source) return [];
+      const conversation = await source.fetchConversation(sourceId);
       const wanted = new Set(ids);
-      return conversation.messages
+      const files = conversation.messages
         .filter(
-          (m): m is CrispMessage & { file: NonNullable<CrispMessage["file"]> } =>
+          (m): m is ChatMessage & { file: NonNullable<ChatMessage["file"]> } =>
             !!m.file && wanted.has(m.fingerprint),
         )
         .slice(0, MAX_ATTACHMENTS)
         .map((m) => m.file);
+      for (const f of files) hostsByUrl.set(f.url, conversation.fileHosts);
+      return files;
     },
     async download(url: string) {
       const d = await safeDownload(url, {
-        allowedHosts: CRISP_FILE_HOSTS,
+        allowedHosts: hostsByUrl.get(url) ?? [],
         maxBytes: MAX_FILE_BYTES,
         ...deps.download,
       });

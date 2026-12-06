@@ -27,6 +27,9 @@ const run = () =>
       fetchConversation: async () => ({
         sessionId: "sess",
         websiteId: "w",
+        sourceId: "sess",
+        url: "https://app.crisp.chat/website/w/inbox/sess/",
+        fileHosts: ["storage.crisp.chat"],
         state: "open" as const,
         updatedAt: Date.now(),
         customer: {},

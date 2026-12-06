@@ -11,7 +11,6 @@ import { type Priority, TICKET_TYPE_LABELS, type TicketType } from "@triagefox/s
 import { UnrecoverableError } from "bullmq";
 import { type Ctx, openCredentials, updateConnection } from "../rpc/context";
 import { jiraAccessToken, linearClient, trello } from "../rpc/handlers";
-import type { CrispSource } from "./deps";
 import {
   classify,
   dueIso,
@@ -23,6 +22,7 @@ import {
   linearCreateSetup,
   type TrelloConfig,
 } from "./shared";
+import type { SourceDeps } from "./sources";
 
 const PROVIDER_LABEL = {
   crisp: "Crisp",
@@ -35,9 +35,8 @@ type Issue = typeof schema.issues.$inferSelect;
 type Destination = typeof schema.automationDestinations.$inferSelect;
 type Connection = typeof schema.connections.$inferSelect;
 
-export interface DeliverDeps {
+export interface DeliverDeps extends SourceDeps {
   ctx: Ctx;
-  crisp: () => CrispSource;
   /** Tests inject the file host / resolver here. */
   download?: Partial<SafeDownloadOptions>;
 }

@@ -58,7 +58,7 @@ export async function recordSupportItems(deps: {
       matchedOrgId = m?.org ?? null;
     }
   }
-  const crispUrl = `https://app.crisp.chat/website/${input.conversation.websiteId}/inbox/${input.conversation.sessionId}/`;
+  const crispUrl = input.conversation.url;
 
   for (const a of deps.actions) {
     const category = supportCategory(a);

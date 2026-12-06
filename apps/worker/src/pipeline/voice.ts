@@ -1,7 +1,6 @@
 import { AiError, type AiProvider, transcribeCostUsd } from "@triagefox/ai";
 import {
-  CRISP_FILE_HOSTS,
-  type CrispConversation,
+  type ChatConversation,
   type SafeDownloadOptions,
   safeDownload,
 } from "@triagefox/connectors";
@@ -27,7 +26,7 @@ export interface VoiceResult {
  * rejected key or missing credit, which the caller handles like any other AI call.
  */
 export async function transcribeVoiceNotes(args: {
-  conversation: CrispConversation;
+  conversation: ChatConversation;
   provider: AiProvider;
   model: string;
   log: PipelineLogger;
@@ -49,7 +48,7 @@ export async function transcribeVoiceNotes(args: {
     }
     try {
       const d = await safeDownload(file.url, {
-        allowedHosts: CRISP_FILE_HOSTS,
+        allowedHosts: args.conversation.fileHosts,
         maxBytes: MAX_VOICE_BYTES,
         ...args.download,
       });

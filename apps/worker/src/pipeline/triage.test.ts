@@ -71,6 +71,9 @@ function fakeProvider(actions: ModelAction[] | AiError) {
 const conversation: CrispConversation = {
   sessionId: "s1",
   websiteId: "w1",
+  sourceId: "s1",
+  url: "https://app.crisp.chat/website/w1/inbox/s1/",
+  fileHosts: ["storage.crisp.chat"],
   state: "open",
   updatedAt: Date.now(),
   customer: {},

@@ -38,6 +38,7 @@ const input = (customerEmail: string | undefined, verified = false) => {
     conversation: {
       sessionId: "sess",
       websiteId: "site",
+      url: "https://app.crisp.chat/website/site/inbox/sess/",
       customer: { email: customerEmail, verified },
     },
   } as unknown as TriageInput;

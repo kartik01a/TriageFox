@@ -1,5 +1,7 @@
 import { timingSafeEqual } from "node:crypto";
 import { type FetchLike, ProviderError, requestJson } from "./http";
+import type { ChatConversation, ChatMessage } from "./source";
+import { CRISP_FILE_HOSTS } from "./ssrf";
 
 const API = "https://api.crisp.chat/v1";
 
@@ -90,6 +92,9 @@ export class CrispPluginClient {
     return {
       sessionId,
       websiteId,
+      sourceId: sessionId,
+      url: crispConversationUrl(websiteId, sessionId),
+      fileHosts: CRISP_FILE_HOSTS,
       state: conv.data?.state === "resolved" ? "resolved" : "open",
       updatedAt: conv.data?.updated_at ?? 0,
       customer: {
@@ -133,28 +138,16 @@ export class CrispPluginClient {
 // ---- Conversations ------------------------------------------------------------------------------
 // Fetched on demand and held in memory only: transcripts are never stored (docs/security.md §4).
 
-export interface CrispMessage {
-  /** Unique within the conversation; our cursor for "what have we processed". */
-  fingerprint: string;
-  /** Milliseconds. */
-  timestamp: number;
-  role: "customer" | "operator" | "note";
-  kind: "text" | "file";
-  text?: string;
-  /** `durationSec`: length of a voice or video message, when Crisp says. */
-  file?: { name: string; url: string; mime: string; durationSec?: number };
-}
+export type CrispMessage = ChatMessage;
 
-export interface CrispConversation {
+export interface CrispConversation extends ChatConversation {
   sessionId: string;
   websiteId: string;
-  state: "open" | "resolved";
-  /** Milliseconds. */
-  updatedAt: number;
-  customer: { nickname?: string; email?: string; verified?: boolean };
-  /** Oldest first. System events are dropped. */
-  messages: CrispMessage[];
 }
+
+/** The conversation in the Crisp inbox. */
+export const crispConversationUrl = (websiteId: string, sessionId: string) =>
+  `https://app.crisp.chat/website/${websiteId}/inbox/${sessionId}/`;
 
 export interface CrispConversationRef {
   sessionId: string;

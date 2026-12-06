@@ -81,6 +81,9 @@ class FakeCrisp implements CrispSource {
     this.conversations.set(session, {
       sessionId: session,
       websiteId,
+      sourceId: session,
+      url: `https://app.crisp.chat/website/${websiteId}/inbox/${session}/`,
+      fileHosts: ["storage.crisp.chat"],
       state: opts.state ?? "open",
       updatedAt: base,
       customer: {},

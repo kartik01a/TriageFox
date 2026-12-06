@@ -1,5 +1,5 @@
 import type { TriageAction } from "@triagefox/ai";
-import type { CrispMessage } from "@triagefox/connectors";
+import type { ChatMessage } from "@triagefox/connectors";
 
 /**
  * Which files go on which ticket (docs/requirements.md §13: customer files are always attached).
@@ -12,7 +12,7 @@ import type { CrispMessage } from "@triagefox/connectors";
  * AI picks them.
  */
 export function planTicketFiles(args: {
-  messages: CrispMessage[];
+  messages: ChatMessage[];
   /** Fingerprint of the last message the previous analysis saw, or null on the first one. */
   cursor: string | null;
   actions: Pick<TriageAction, "kind" | "relevantAttachmentIds" | "resolvedInChat">[];
