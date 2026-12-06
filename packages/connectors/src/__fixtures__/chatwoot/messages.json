@@ -1,0 +1,185 @@
+{
+  "meta": {
+    "labels": [],
+    "additional_attributes": {},
+    "contact": {
+      "additional_attributes": {
+        "company_name": "Example",
+        "avatar_url_hash": "89e8560b88ce77c2d1985c8a334bfaea35186b43b301a9b77f2261a465a9b447",
+        "last_avatar_sync_at": "2026-12-06T09:18:09Z"
+      },
+      "custom_attributes": {},
+      "email": "jane@example.com",
+      "id": 1,
+      "identifier": null,
+      "name": "Jane Customer",
+      "phone_number": null,
+      "thumbnail": "",
+      "blocked": false,
+      "contact_type": "lead",
+      "type": "contact",
+      "company_id": 1
+    },
+    "agent_last_seen_at": null,
+    "assignee_last_seen_at": null
+  },
+  "payload": [
+    {
+      "id": 1,
+      "content": "Checkout crashes when I apply a discount code. Please fix by Friday.",
+      "inbox_id": 1,
+      "conversation_id": 1,
+      "message_type": 0,
+      "content_type": "text",
+      "status": "sent",
+      "content_attributes": {},
+      "created_at": 1796548655,
+      "private": false,
+      "source_id": null,
+      "sender": {
+        "additional_attributes": {
+          "company_name": "Example",
+          "avatar_url_hash": "89e8560b88ce77c2d1985c8a334bfaea35186b43b301a9b77f2261a465a9b447",
+          "last_avatar_sync_at": "2026-12-06T09:18:09Z"
+        },
+        "custom_attributes": {},
+        "email": "jane@example.com",
+        "id": 1,
+        "identifier": null,
+        "name": "Jane Customer",
+        "phone_number": null,
+        "thumbnail": "",
+        "blocked": false,
+        "contact_type": "lead",
+        "type": "contact",
+        "company_id": 1
+      }
+    },
+    {
+      "id": 2,
+      "content": "screenshot attached",
+      "inbox_id": 1,
+      "conversation_id": 1,
+      "message_type": 0,
+      "content_type": "text",
+      "status": "sent",
+      "content_attributes": {},
+      "created_at": 1796548655,
+      "private": false,
+      "source_id": null,
+      "sender": {
+        "additional_attributes": {
+          "company_name": "Example",
+          "avatar_url_hash": "89e8560b88ce77c2d1985c8a334bfaea35186b43b301a9b77f2261a465a9b447",
+          "last_avatar_sync_at": "2026-12-06T09:18:09Z"
+        },
+        "custom_attributes": {},
+        "email": "jane@example.com",
+        "id": 1,
+        "identifier": null,
+        "name": "Jane Customer",
+        "phone_number": null,
+        "thumbnail": "",
+        "blocked": false,
+        "contact_type": "lead",
+        "type": "contact",
+        "company_id": 1
+      },
+      "attachments": [
+        {
+          "id": 1,
+          "message_id": 2,
+          "file_type": "image",
+          "account_id": 1,
+          "extension": "png",
+          "content_type": "image/png",
+          "data_url": "https://chatwoot.example.com/rails/active_storage/blobs/redirect/eyJfcmFpbHMiOnsibWVzc2FnZSI6Ik1RPT0iLCJleHAiOm51bGwsInB1ciI6ImJsb2JfaWQifX0=--c33606b6e46c4cc8e56ddf8b4b9e060121be886f/shot.png",
+          "thumb_url": "https://chatwoot.example.com/rails/active_storage/representations/redirect/eyJfcmFpbHMiOnsibWVzc2FnZSI6Ik1RPT0iLCJleHAiOm51bGwsInB1ciI6ImJsb2JfaWQifX0=--c33606b6e46c4cc8e56ddf8b4b9e060121be886f/eyJfcmFpbHMiOnsibWVzc2FnZSI6ImV5Sm1iM0p0WVhRaU9pSndibWNpTENKeVpYTnBlbVZmZEc5ZlptbHNiQ0k2V3pJMU1DeHVkV3hzWFgwPSIsImV4cCI6bnVsbCwicHVyIjoidmFyaWF0aW9uIn19--06083ef78765b033a470ea873470fcca1f82076a/shot.png",
+          "file_size": 75,
+          "width": 8,
+          "height": 8
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "content": "Thanks, looking into it.",
+      "inbox_id": 1,
+      "conversation_id": 1,
+      "message_type": 1,
+      "content_type": "text",
+      "status": "sent",
+      "content_attributes": {},
+      "created_at": 1796548657,
+      "private": false,
+      "source_id": null,
+      "sender": {
+        "id": 1,
+        "name": "Ada Admin",
+        "available_name": "Ada Admin",
+        "avatar_url": "",
+        "type": "user",
+        "availability_status": "offline",
+        "thumbnail": ""
+      }
+    },
+    {
+      "id": 4,
+      "content": "internal: probably the coupon service",
+      "inbox_id": 1,
+      "conversation_id": 1,
+      "message_type": 1,
+      "content_type": "text",
+      "status": "sent",
+      "content_attributes": {},
+      "created_at": 1796548657,
+      "private": true,
+      "source_id": null,
+      "sender": {
+        "id": 1,
+        "name": "Ada Admin",
+        "available_name": "Ada Admin",
+        "avatar_url": "",
+        "type": "user",
+        "availability_status": "offline",
+        "thumbnail": ""
+      }
+    },
+    {
+      "id": 5,
+      "content": "Conversation was marked resolved by Ada Admin",
+      "inbox_id": 1,
+      "conversation_id": 1,
+      "message_type": 2,
+      "content_type": "text",
+      "status": "sent",
+      "content_attributes": {
+        "activity": {
+          "type": "conversation_status_changed",
+          "status": "resolved"
+        }
+      },
+      "created_at": 1796548657,
+      "private": false,
+      "source_id": null
+    },
+    {
+      "id": 6,
+      "content": "Conversation was reopened by Ada Admin",
+      "inbox_id": 1,
+      "conversation_id": 1,
+      "message_type": 2,
+      "content_type": "text",
+      "status": "sent",
+      "content_attributes": {
+        "activity": {
+          "type": "conversation_status_changed",
+          "status": "open"
+        }
+      },
+      "created_at": 1796548657,
+      "private": false,
+      "source_id": null
+    }
+  ]
+}

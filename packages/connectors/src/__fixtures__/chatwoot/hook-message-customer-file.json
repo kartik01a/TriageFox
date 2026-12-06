@@ -1,0 +1,184 @@
+{
+  "headers": {
+    "content-type": "application/json",
+    "x-chatwoot-delivery": "d5a0a202-3813-46d4-b37d-f010d4830168",
+    "x-chatwoot-timestamp": "1796548655"
+  },
+  "body": {
+    "account": {
+      "id": 1,
+      "name": "Acme Support"
+    },
+    "additional_attributes": {},
+    "content_attributes": {},
+    "content_type": "text",
+    "content": "screenshot attached",
+    "conversation": {
+      "additional_attributes": {},
+      "anonymous_caller": false,
+      "can_reply": true,
+      "channel": "Channel::Api",
+      "contact_inbox": {
+        "id": 1,
+        "contact_id": 1,
+        "inbox_id": 1,
+        "source_id": "9b46278c-fedc-43f2-a68f-1772c8976234",
+        "created_at": "2026-12-06T09:17:35.541Z",
+        "updated_at": "2026-12-06T09:17:35.541Z",
+        "hmac_verified": false,
+        "pubsub_token": "redacted"
+      },
+      "id": 1,
+      "inbox_id": 1,
+      "messages": [
+        {
+          "id": 2,
+          "content": "screenshot attached",
+          "account_id": 1,
+          "inbox_id": 1,
+          "conversation_id": 1,
+          "message_type": 0,
+          "created_at": 1796548655,
+          "updated_at": "2026-12-06T09:17:35.922Z",
+          "private": false,
+          "status": "sent",
+          "source_id": null,
+          "content_type": "text",
+          "content_attributes": {},
+          "sender_type": "Contact",
+          "sender_id": 1,
+          "external_source_ids": {},
+          "additional_attributes": {},
+          "processed_message_content": "screenshot attached",
+          "sentiment": {},
+          "conversation": {
+            "assignee_id": null,
+            "unread_count": 2,
+            "last_activity_at": 1796548655,
+            "last_message_at": 1796548655.922229,
+            "contact_inbox": {
+              "source_id": "9b46278c-fedc-43f2-a68f-1772c8976234"
+            }
+          },
+          "attachments": [
+            {
+              "id": 1,
+              "message_id": 2,
+              "file_type": "image",
+              "account_id": 1,
+              "extension": "png",
+              "content_type": "image/png",
+              "data_url": "https://chatwoot.example.com/rails/active_storage/blobs/redirect/eyJfcmFpbHMiOnsibWVzc2FnZSI6Ik1RPT0iLCJleHAiOm51bGwsInB1ciI6ImJsb2JfaWQifX0=--c33606b6e46c4cc8e56ddf8b4b9e060121be886f/shot.png",
+              "thumb_url": "https://chatwoot.example.com/rails/active_storage/representations/redirect/eyJfcmFpbHMiOnsibWVzc2FnZSI6Ik1RPT0iLCJleHAiOm51bGwsInB1ciI6ImJsb2JfaWQifX0=--c33606b6e46c4cc8e56ddf8b4b9e060121be886f/eyJfcmFpbHMiOnsibWVzc2FnZSI6ImV5Sm1iM0p0WVhRaU9pSndibWNpTENKeVpYTnBlbVZmZEc5ZlptbHNiQ0k2V3pJMU1DeHVkV3hzWFgwPSIsImV4cCI6bnVsbCwicHVyIjoidmFyaWF0aW9uIn19--06083ef78765b033a470ea873470fcca1f82076a/shot.png",
+              "file_size": 75,
+              "width": null,
+              "height": null
+            }
+          ],
+          "sender": {
+            "additional_attributes": {
+              "company_name": "Example"
+            },
+            "custom_attributes": {},
+            "email": "jane@example.com",
+            "id": 1,
+            "identifier": null,
+            "name": "Jane Customer",
+            "phone_number": null,
+            "thumbnail": "",
+            "blocked": false,
+            "contact_type": "lead",
+            "type": "contact",
+            "company_id": 1
+          }
+        }
+      ],
+      "labels": [],
+      "meta": {
+        "sender": {
+          "additional_attributes": {
+            "company_name": "Example"
+          },
+          "custom_attributes": {},
+          "email": "jane@example.com",
+          "id": 1,
+          "identifier": null,
+          "name": "Jane Customer",
+          "phone_number": null,
+          "thumbnail": "",
+          "blocked": false,
+          "contact_type": "lead",
+          "type": "contact",
+          "company_id": 1
+        },
+        "assignee": null,
+        "assignee_type": null,
+        "team": null,
+        "hmac_verified": false
+      },
+      "status": "open",
+      "custom_attributes": {},
+      "snoozed_until": null,
+      "unread_count": 2,
+      "first_reply_created_at": null,
+      "priority": null,
+      "waiting_since": 1796548655,
+      "agent_last_seen_at": 0,
+      "contact_last_seen_at": 0,
+      "last_activity_at": 1796548655,
+      "last_message_at": 1796548655.922229,
+      "timestamp": 1796548655,
+      "created_at": 1796548655,
+      "updated_at": 1796548655.925759,
+      "account": {
+        "id": 1,
+        "name": "Acme Support"
+      }
+    },
+    "created_at": "2026-12-06T09:17:35.922Z",
+    "id": 2,
+    "inbox": {
+      "id": 1,
+      "name": "API chat"
+    },
+    "message_type": "incoming",
+    "private": false,
+    "sender": {
+      "account": {
+        "id": 1,
+        "name": "Acme Support"
+      },
+      "additional_attributes": {
+        "company_name": "Example"
+      },
+      "avatar": "",
+      "custom_attributes": {},
+      "email": "jane@example.com",
+      "id": 1,
+      "identifier": null,
+      "name": "Jane Customer",
+      "phone_number": null,
+      "thumbnail": "",
+      "blocked": false,
+      "contact_type": "lead"
+    },
+    "source_id": null,
+    "status": "sent",
+    "attachments": [
+      {
+        "id": 1,
+        "message_id": 2,
+        "file_type": "image",
+        "account_id": 1,
+        "extension": "png",
+        "content_type": "image/png",
+        "data_url": "https://chatwoot.example.com/rails/active_storage/blobs/redirect/eyJfcmFpbHMiOnsibWVzc2FnZSI6Ik1RPT0iLCJleHAiOm51bGwsInB1ciI6ImJsb2JfaWQifX0=--c33606b6e46c4cc8e56ddf8b4b9e060121be886f/shot.png",
+        "thumb_url": "https://chatwoot.example.com/rails/active_storage/representations/redirect/eyJfcmFpbHMiOnsibWVzc2FnZSI6Ik1RPT0iLCJleHAiOm51bGwsInB1ciI6ImJsb2JfaWQifX0=--c33606b6e46c4cc8e56ddf8b4b9e060121be886f/eyJfcmFpbHMiOnsibWVzc2FnZSI6ImV5Sm1iM0p0WVhRaU9pSndibWNpTENKeVpYTnBlbVZmZEc5ZlptbHNiQ0k2V3pJMU1DeHVkV3hzWFgwPSIsImV4cCI6bnVsbCwicHVyIjoidmFyaWF0aW9uIn19--06083ef78765b033a470ea873470fcca1f82076a/shot.png",
+        "file_size": 75,
+        "width": null,
+        "height": null
+      }
+    ],
+    "event": "message_created"
+  }
+}

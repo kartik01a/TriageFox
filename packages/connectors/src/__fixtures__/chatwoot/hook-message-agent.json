@@ -1,0 +1,134 @@
+{
+  "headers": {
+    "content-type": "application/json",
+    "x-chatwoot-delivery": "01a666c1-124b-4182-8c04-51d89a7e2f0e",
+    "x-chatwoot-timestamp": "1796548657"
+  },
+  "body": {
+    "account": {
+      "id": 1,
+      "name": "Acme Support"
+    },
+    "additional_attributes": {},
+    "content_attributes": {},
+    "content_type": "text",
+    "content": "Thanks, looking into it.",
+    "conversation": {
+      "additional_attributes": {},
+      "anonymous_caller": false,
+      "can_reply": true,
+      "channel": "Channel::Api",
+      "contact_inbox": {
+        "id": 1,
+        "contact_id": 1,
+        "inbox_id": 1,
+        "source_id": "9b46278c-fedc-43f2-a68f-1772c8976234",
+        "created_at": "2026-12-06T09:17:35.541Z",
+        "updated_at": "2026-12-06T09:17:35.541Z",
+        "hmac_verified": false,
+        "pubsub_token": "redacted"
+      },
+      "id": 1,
+      "inbox_id": 1,
+      "messages": [
+        {
+          "id": 3,
+          "content": "Thanks, looking into it.",
+          "account_id": 1,
+          "inbox_id": 1,
+          "conversation_id": 1,
+          "message_type": 1,
+          "created_at": 1796548657,
+          "updated_at": "2026-12-06T09:17:37.000Z",
+          "private": false,
+          "status": "sent",
+          "source_id": null,
+          "content_type": "text",
+          "content_attributes": {},
+          "sender_type": "User",
+          "sender_id": 1,
+          "external_source_ids": {},
+          "additional_attributes": {},
+          "processed_message_content": "Thanks, looking into it.",
+          "sentiment": {},
+          "conversation": {
+            "assignee_id": null,
+            "unread_count": 2,
+            "last_activity_at": 1796548657,
+            "last_message_at": 1796548657.000399,
+            "contact_inbox": {
+              "source_id": "9b46278c-fedc-43f2-a68f-1772c8976234"
+            }
+          },
+          "sender": {
+            "id": 1,
+            "name": "Ada Admin",
+            "available_name": "Ada Admin",
+            "avatar_url": "",
+            "type": "user",
+            "availability_status": null,
+            "thumbnail": ""
+          }
+        }
+      ],
+      "labels": [],
+      "meta": {
+        "sender": {
+          "additional_attributes": {
+            "company_name": "Example"
+          },
+          "custom_attributes": {},
+          "email": "jane@example.com",
+          "id": 1,
+          "identifier": null,
+          "name": "Jane Customer",
+          "phone_number": null,
+          "thumbnail": "",
+          "blocked": false,
+          "contact_type": "lead",
+          "type": "contact",
+          "company_id": 1
+        },
+        "assignee": null,
+        "assignee_type": null,
+        "team": null,
+        "hmac_verified": false
+      },
+      "status": "open",
+      "custom_attributes": {},
+      "snoozed_until": null,
+      "unread_count": 2,
+      "first_reply_created_at": null,
+      "priority": null,
+      "waiting_since": 1796548655,
+      "agent_last_seen_at": 0,
+      "contact_last_seen_at": 0,
+      "last_activity_at": 1796548657,
+      "last_message_at": 1796548657.000399,
+      "timestamp": 1796548657,
+      "created_at": 1796548655,
+      "updated_at": 1796548657.0034208,
+      "account": {
+        "id": 1,
+        "name": "Acme Support"
+      }
+    },
+    "created_at": "2026-12-06T09:17:37.000Z",
+    "id": 3,
+    "inbox": {
+      "id": 1,
+      "name": "API chat"
+    },
+    "message_type": "outgoing",
+    "private": false,
+    "sender": {
+      "id": 1,
+      "name": "Ada Admin",
+      "email": "admin@spike.test",
+      "type": "user"
+    },
+    "source_id": null,
+    "status": "sent",
+    "event": "message_created"
+  }
+}
