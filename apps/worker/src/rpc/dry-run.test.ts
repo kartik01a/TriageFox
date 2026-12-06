@@ -159,11 +159,11 @@ describe("dry run", () => {
   it("allows only a few tries an hour", async () => {
     await dryRun(ctx, { crisp: () => crisp }, { orgId, automationId }, () => provider);
     await dryRun(ctx, { crisp: () => crisp }, { orgId, automationId }, () => provider);
-    await expect(dryRun(ctx, { crisp: () => crisp }, { orgId, automationId }, () => provider)).rejects.toMatchObject(
-      {
-        code: "rate_limited",
-      },
-    );
+    await expect(
+      dryRun(ctx, { crisp: () => crisp }, { orgId, automationId }, () => provider),
+    ).rejects.toMatchObject({
+      code: "rate_limited",
+    });
   });
 
   it("refuses an automation from another workspace", async () => {
