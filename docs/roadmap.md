@@ -51,7 +51,7 @@ We add integrations **one at a time** after the MVP. Each new integration widens
 | Order | Tool | Status | Why / notes |
 |---|---|---|---|
 | 1 | **Crisp** | **MVP** | Free dev token, SMB customers who pay for tools, Marketplace. Competitor plugin "Jira Boss AI" shows demand |
-| 2 | **Chatwoot** | Next | Open source, free to self-host and test; only a manual Linear integration exists; matches our self-host audience |
+| 2 | **Chatwoot** | In progress ([plan](plans/2026-12-06-chatwoot-source.md)) | Open source, free to self-host and test; only a manual Linear integration exists; matches our self-host audience |
 | 3 | **tawk.to** | Planned | Free and very widely installed; signed webhooks include full transcripts; REST API in private beta |
 | 4 | **Featurebase** | Planned | Chat → ticket isn't direct, Trello isn't native. Needs a paid plan for API access, so ask for a partner workspace ([integrations/featurebase.md](integrations/featurebase.md)) |
 | 5 | **Freshdesk** | Planned | Free plan with API; has a native Jira app, so we compete on AI quality and Trello support |
