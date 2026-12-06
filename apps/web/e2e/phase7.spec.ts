@@ -64,8 +64,8 @@ test("a new workspace is told to set up, and the setup page shows where it stand
   await page.goto("/app");
   await expect(page.getByText("Set up your first automation")).toBeVisible();
   await page.getByRole("link", { name: "Start setup" }).click();
-  await expect(page.getByRole("heading", { name: "Connect Crisp" })).toBeVisible();
-  await expect(page.getByText("Waiting for Crisp…")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Connect where customers chat" })).toBeVisible();
+  await expect(page.getByText("Waiting for a chat tool…")).toBeVisible();
 });
 
 test("once Crisp and Trello are connected the checklist moves on, and settings preview reacts", async () => {
@@ -103,7 +103,7 @@ test("once Crisp and Trello are connected the checklist moves on, and settings p
   await expect(page.getByText("Reported by 1 customer")).toBeVisible();
   await page.getByLabel(/Include customer names/).check();
   await expect(page.getByText("Reported by Jane Doe")).toBeVisible();
-  await page.getByLabel(/Include a link to the Crisp conversation/).check();
+  await page.getByLabel(/Include a link to the chat conversation/).check();
   await expect(page.getByText(/Source: https:\/\/app\.crisp\.chat/)).toBeVisible();
   await page.getByLabel(/Include customer names/).uncheck();
   await page.getByRole("button", { name: "Save settings" }).click();

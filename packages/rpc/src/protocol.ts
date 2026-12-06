@@ -98,6 +98,14 @@ export const rpcMethods = {
       inboxes: z.array(z.object({ id: z.number(), name: z.string(), channelType: z.string() })),
     }),
   },
+  "chatwoot.reconnect": {
+    // The new token, sealed by the web app for this connection; only the worker can open it.
+    input: z.object({ ...orgConn, credentialsSealed: z.string().min(1).max(4000) }),
+    output: z.object({
+      accountName: z.string(),
+      inboxes: z.array(z.object({ id: z.number(), name: z.string(), channelType: z.string() })),
+    }),
+  },
   "chatwoot.inboxes": {
     input: z.object(orgConn),
     output: z.object({

@@ -55,3 +55,8 @@ export const PROVIDER_NAMES = {
   linear: "Linear",
   chatwoot: "Chatwoot",
 } as const;
+
+/** Connections that bring chats in (each counts as one connected inbox). The rest receive tickets. */
+export const SOURCE_PROVIDERS = ["crisp", "chatwoot"] as const;
+export const isSourceProvider = (p: string): p is (typeof SOURCE_PROVIDERS)[number] =>
+  (SOURCE_PROVIDERS as readonly string[]).includes(p);

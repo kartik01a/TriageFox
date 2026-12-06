@@ -4,7 +4,7 @@ import { rpc } from "@/lib/rpc";
 
 export const maxDuration = 120;
 
-/** Runs the AI on the latest Crisp chats and reports what it would do. Creates nothing. */
+/** Runs the AI on the latest chats and reports what it would do. Creates nothing. */
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const guard = await managerGuard(req);
   if (!guard.ok) return guard.response;

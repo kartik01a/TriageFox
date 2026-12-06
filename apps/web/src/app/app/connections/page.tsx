@@ -26,7 +26,7 @@ const ERRORS: Record<string, string> = {
   crisp_taken: "That Crisp website is already linked to another workspace.",
   forbidden: "Only workspace owners and admins can connect tools.",
   inbox_limit:
-    "Your plan includes one connected inbox. Upgrade on the Billing page to connect another.",
+    "Your plan's connected inboxes are all in use. Upgrade on the Billing page to connect another.",
 };
 
 function connectionLabel(c: ConnectionView) {
@@ -34,11 +34,18 @@ function connectionLabel(c: ConnectionView) {
   if (c.provider === "trello") return m.username ? `@${m.username}` : "Trello account";
   if (c.provider === "jira") return m.siteName ?? "Jira site";
   if (c.provider === "linear") return m.workspaceName ?? "Linear workspace";
+  if (c.provider === "chatwoot") return m.accountName ?? "Chatwoot account";
   return m.websiteName ?? m.websiteId ?? "Crisp website";
 }
 
 function targetSummary(c: ConnectionView) {
   const d = (c.metadata as { defaults?: Record<string, string> }).defaults;
+  if (c.provider === "chatwoot") {
+    const ids = (c.metadata as { inboxIds?: number[] | null }).inboxIds;
+    return ids?.length
+      ? `Watching ${ids.length} ${ids.length === 1 ? "inbox" : "inboxes"}`
+      : "Watching all inboxes";
+  }
   if (!d) return c.provider === "crisp" ? null : "No target chosen yet";
   if (c.provider === "trello") return `${d.boardName} › ${d.listName}`;
   if (c.provider === "jira") return `Project ${d.projectName} (${d.projectKey})`;
@@ -65,6 +72,15 @@ export default async function ConnectionsPage({
         "Install the TriageFox plugin on your Crisp website, open it in your Crisp inbox and choose “Continue in TriageFox”.",
       connectHref: null as string | null,
       enabled: true,
+    },
+    {
+      key: "chatwoot" as const,
+      name: "Chatwoot",
+      role: "Where customers chat",
+      blurb:
+        "Paste an access token from a Chatwoot administrator (we suggest a separate “TriageFox” user). Works with Chatwoot Cloud and self-hosted Chatwoot 4.11+.",
+      connectHref: "/app/connections/chatwoot",
+      enabled: !!e.HOOK_SECRETS_KEY,
     },
     {
       key: "trello" as const,
@@ -120,8 +136,8 @@ export default async function ConnectionsPage({
       )}
 
       {providers
-        // Linear is optional and newer: hide it entirely on servers that haven't set it up.
-        .filter((p) => p.key !== "linear" || p.enabled)
+        // Linear and Chatwoot are optional and newer: hide them on servers that haven't set them up.
+        .filter((p) => (p.key !== "linear" && p.key !== "chatwoot") || p.enabled)
         .map((p) => {
           const mine = all.filter((c) => c.provider === p.key);
           return (
@@ -170,19 +186,25 @@ export default async function ConnectionsPage({
                             href={`/app/connections/${c.id}`}
                             className="text-sm font-medium text-primary hover:underline"
                           >
-                            {c.metadata.defaults
-                              ? p.key === "trello"
-                                ? "Board, list & labels"
-                                : p.key === "linear"
-                                  ? "Team & labels"
-                                  : "Project, mappings & labels"
-                              : "Choose target"}
+                            {p.key === "chatwoot"
+                              ? "Inboxes"
+                              : c.metadata.defaults
+                                ? p.key === "trello"
+                                  ? "Board, list & labels"
+                                  : p.key === "linear"
+                                    ? "Team & labels"
+                                    : "Project, mappings & labels"
+                                : "Choose target"}
                           </Link>
                         )}
                         {c.status !== "active" && canManage && p.connectHref && p.enabled && (
                           // Same consent flow as connecting; the old, broken connection can be removed afterwards.
                           <a
-                            href={p.connectHref}
+                            href={
+                              p.key === "chatwoot"
+                                ? `/app/connections/chatwoot?reconnect=${c.id}`
+                                : p.connectHref
+                            }
                             className="text-sm font-medium text-primary hover:underline"
                           >
                             Reconnect

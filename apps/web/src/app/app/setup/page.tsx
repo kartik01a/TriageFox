@@ -1,5 +1,5 @@
 import { eq, schema, withOrg } from "@triagefox/db";
-import { PROVIDER_NAMES } from "@triagefox/shared";
+import { isSourceProvider, PROVIDER_NAMES } from "@triagefox/shared";
 import { Check } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -92,8 +92,8 @@ export default async function SetupPage() {
   if (automationRow) await syncDestinations(orgId, automationRow.id);
   const automation = automationRow;
 
-  const crisp = connections.find((c) => c.provider === "crisp" && c.status === "active");
-  const tools = connections.filter((c) => c.provider !== "crisp" && c.status === "active");
+  const source = connections.find((c) => isSourceProvider(c.provider) && c.status === "active");
+  const tools = connections.filter((c) => !isSourceProvider(c.provider) && c.status === "active");
   const withTarget = tools.filter((c) => c.metadata.defaults);
   const needTarget = tools.filter((c) => !c.metadata.defaults);
 
@@ -109,7 +109,7 @@ export default async function SetupPage() {
     : 0;
 
   const done = {
-    crisp: !!crisp,
+    crisp: !!source,
     tool: tools.length > 0,
     target: withTarget.length > 0,
     automation: !!automation && destinationCount > 0 && automation.settings.reviewed === true,
@@ -136,17 +136,35 @@ export default async function SetupPage() {
         </p>
       )}
       <ol className="space-y-4">
-        <Step n={1} title="Connect Crisp" state={state("crisp")} summary="Crisp is connected.">
+        <Step
+          n={1}
+          title="Connect where customers chat"
+          state={state("crisp")}
+          summary={`${source ? PROVIDER_NAMES[source.provider] : "Chat"} is connected.`}
+        >
           <p className="text-sm text-muted-foreground">
-            Install the TriageFox plugin on your Crisp website, open it in your Crisp inbox and
-            choose “Continue in TriageFox”. This page updates by itself when it's done.
+            <strong>Crisp:</strong> install the TriageFox plugin on your Crisp website, open it in
+            your Crisp inbox and choose “Continue in TriageFox”. This page updates by itself when
+            it's done.
           </p>
+          {e.HOOK_SECRETS_KEY && (
+            <p className="mt-2 text-sm text-muted-foreground">
+              <strong>Chatwoot:</strong>{" "}
+              <Link
+                href="/app/connections/chatwoot"
+                className="font-medium text-primary hover:underline"
+              >
+                connect with an access token
+              </Link>
+              .
+            </p>
+          )}
           <p className="mt-3 flex items-center gap-2 text-sm text-muted-foreground" role="status">
             <span
               aria-hidden
               className="inline-block size-2 animate-pulse rounded-full bg-primary"
             />
-            Waiting for Crisp…
+            Waiting for a chat tool…
           </p>
           <Link
             href="/app/connections"

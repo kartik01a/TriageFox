@@ -513,6 +513,49 @@ describe("chatwoot", () => {
     expect(f.calls).toHaveLength(0);
   });
 
+  it("reconnect swaps in a new token and webhook, keeping the connection; a bad token changes nothing", async () => {
+    const id = await insertConnection(
+      orgA,
+      "chatwoot",
+      { accessToken: "OLD" },
+      { status: "revoked", metadata: { ...m(), webhookId: 54, inboxIds: [1] } },
+    );
+    const seal = (token: string) =>
+      sealSecret(
+        JSON.stringify({ accessToken: token }),
+        { orgId: orgA, recordId: id, purpose: "connection.credentials" },
+        keyring,
+      );
+    const before = await getConn(orgA, id);
+    await expect(
+      makeHandlers(fakeFetch(chatwoot({ status: 401 })).fn, selfhost)["chatwoot.reconnect"]({
+        orgId: orgA,
+        connectionId: id,
+        credentialsSealed: await seal("BAD"),
+      }),
+    ).rejects.toMatchObject({ code: "invalid" });
+    expect(await getConn(orgA, id)).toEqual(before);
+
+    const calls: string[] = [];
+    await makeHandlers(fakeFetch(chatwoot({ calls })).fn, selfhost)["chatwoot.reconnect"]({
+      orgId: orgA,
+      connectionId: id,
+      credentialsSealed: await seal("NEW"),
+    });
+    expect(calls).toContain("DELETE /api/v1/accounts/7/webhooks/54");
+    const row = await getConn(orgA, id);
+    expect(row?.status).toBe("active");
+    expect(row?.metadata).toMatchObject({ webhookId: 55, inboxIds: [1] });
+    const creds = JSON.parse(
+      await openSecret(
+        row?.credentialsSealed ?? "",
+        { orgId: orgA, recordId: id, purpose: "connection.credentials" },
+        keyring,
+      ),
+    );
+    expect(creds.accessToken).toBe("NEW");
+  });
+
   it("disconnect removes our webhook at Chatwoot and deletes our copy", async () => {
     const id = await insertConnection(
       orgA,

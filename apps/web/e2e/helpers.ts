@@ -32,6 +32,8 @@ export async function waitForHydration(page: Page, selector = "form button[type=
 
 /** Sign up through the UI and confirm the email via Mailpit. Leaves the page signed in. */
 export async function signUp(page: Page, user: TestUser, next?: string) {
+  // The analytics consent banner (when GA_MEASUREMENT_ID is set) would cover the form: answer it up front.
+  await page.addInitScript(() => localStorage.setItem("tf-analytics-consent", "denied"));
   await page.goto(next ? `/signup?next=${encodeURIComponent(next)}` : "/signup");
   const sent = page.getByRole("heading", { name: "Check your inbox" });
   // A freshly started test server can take a while to load the page's script; a click before that

@@ -84,7 +84,7 @@ export function SettingsForm({
       <div className="space-y-5">
         {toggle(
           "includeSourceLink",
-          "Include a link to the Crisp conversation",
+          "Include a link to the chat conversation",
           "Handy for checking the AI's work. Off by default because some teams don't want ticket readers to see the chat.",
         )}
         {toggle(

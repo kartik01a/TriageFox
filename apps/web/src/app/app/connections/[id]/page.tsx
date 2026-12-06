@@ -7,6 +7,7 @@ import { Card } from "@/components/ui/card";
 import { getConnectionView } from "@/lib/connections";
 import { requireWorkspace } from "@/lib/workspace";
 import { ConnectionActions } from "../connection-actions";
+import { ChatwootInboxes } from "./chatwoot-inboxes";
 import { JiraPicker } from "./jira-picker";
 import { LabelSettings } from "./label-settings";
 import { LinearPicker } from "./linear-picker";
@@ -33,6 +34,7 @@ export default async function ConnectionPage({
     workspaceName?: string;
     websiteName?: string;
     websiteId?: string;
+    accountName?: string;
     sites?: { id: string; name: string; url: string }[];
     defaults?: Record<string, unknown>;
   };
@@ -43,7 +45,9 @@ export default async function ConnectionPage({
         ? `Jira · ${meta.siteName ?? ""}`
         : conn.provider === "linear"
           ? `Linear · ${meta.workspaceName ?? ""}`
-          : `Crisp · ${meta.websiteName ?? meta.websiteId ?? ""}`;
+          : conn.provider === "chatwoot"
+            ? `Chatwoot · ${meta.accountName ?? ""}`
+            : `Crisp · ${meta.websiteName ?? meta.websiteId ?? ""}`;
   const d = meta.defaults as
     | {
         boardId?: string;
@@ -72,7 +76,9 @@ export default async function ConnectionPage({
           Connected.{" "}
           {conn.provider === "crisp"
             ? "Chats from this website can now feed an automation."
-            : "Next, choose where new tickets should go."}
+            : conn.provider === "chatwoot"
+              ? "Choose which inboxes TriageFox should watch, then finish the setup steps."
+              : "Next, choose where new tickets should go."}
         </p>
       )}
       {conn.statusDetail && conn.status !== "active" && (
@@ -95,6 +101,24 @@ export default async function ConnectionPage({
           <h2 className="mb-4 font-semibold">Where should new issues go?</h2>
           <JiraPicker id={conn.id} sites={meta.sites ?? []} current={d} />
         </Card>
+      )}
+
+      {canManage && conn.status === "active" && conn.provider === "chatwoot" && (
+        <Card>
+          <h2 className="mb-1 font-semibold">Which inboxes should TriageFox watch?</h2>
+          <p className="mb-4 text-sm text-muted-foreground">
+            Conversations in other inboxes are ignored.
+          </p>
+          <ChatwootInboxes id={conn.id} />
+        </Card>
+      )}
+      {canManage && conn.status !== "active" && conn.provider === "chatwoot" && (
+        <Link
+          href={`/app/connections/chatwoot?reconnect=${conn.id}`}
+          className="inline-block text-sm font-medium text-primary hover:underline"
+        >
+          Reconnect with a new access token
+        </Link>
       )}
 
       {canManage && conn.status === "active" && conn.provider === "linear" && (

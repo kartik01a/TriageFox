@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from "node:crypto";
-import { and, asc, type Db, desc, eq, schema, sql, withOrg } from "@triagefox/db";
+import { and, asc, type Db, desc, eq, inArray, schema, sql, withOrg } from "@triagefox/db";
 import { type Decision, evaluate, monthlyWindow, periodStartFor } from "./entitlement";
 import { type ChangeRequest, changeKind, changeRequest } from "./plan-change";
 import type { NormalizedEvent } from "./provider";
@@ -635,7 +635,11 @@ export async function checkInboxLimit(
       .select({ n: sql<number>`count(*)::int` })
       .from(schema.connections)
       .where(
-        and(eq(schema.connections.provider, "crisp"), eq(schema.connections.status, "active")),
+        and(
+          // Every chat source counts: one Crisp website or one Chatwoot account is one inbox (ADR 0018).
+          inArray(schema.connections.provider, ["crisp", "chatwoot"]),
+          eq(schema.connections.status, "active"),
+        ),
       ),
   );
   if ((row?.n ?? 0) < limit) return { ok: true };

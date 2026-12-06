@@ -135,7 +135,7 @@ afterAll(async () => {
 
 describe("dry run", () => {
   it("says what it would do for each recent chat and creates nothing", async () => {
-    const out = await dryRun(ctx, crisp, { orgId, automationId }, () => provider);
+    const out = await dryRun(ctx, { crisp: () => crisp }, { orgId, automationId }, () => provider);
     expect(out.analysed).toBe(2);
     const bug = out.results.find((r) => r.decision === "create");
     expect(bug).toMatchObject({
@@ -157,9 +157,9 @@ describe("dry run", () => {
   });
 
   it("allows only a few tries an hour", async () => {
-    await dryRun(ctx, crisp, { orgId, automationId }, () => provider);
-    await dryRun(ctx, crisp, { orgId, automationId }, () => provider);
-    await expect(dryRun(ctx, crisp, { orgId, automationId }, () => provider)).rejects.toMatchObject(
+    await dryRun(ctx, { crisp: () => crisp }, { orgId, automationId }, () => provider);
+    await dryRun(ctx, { crisp: () => crisp }, { orgId, automationId }, () => provider);
+    await expect(dryRun(ctx, { crisp: () => crisp }, { orgId, automationId }, () => provider)).rejects.toMatchObject(
       {
         code: "rate_limited",
       },
@@ -168,7 +168,7 @@ describe("dry run", () => {
 
   it("refuses an automation from another workspace", async () => {
     await expect(
-      dryRun(ctx, crisp, { orgId: "other", automationId }, () => provider),
+      dryRun(ctx, { crisp: () => crisp }, { orgId: "other", automationId }, () => provider),
     ).rejects.toMatchObject({
       code: "not_found",
     });

@@ -1,10 +1,20 @@
 import "server-only";
-import { and, desc, destinationConfigFromDefaults, eq, schema, sql, withOrg } from "@triagefox/db";
+import {
+  and,
+  desc,
+  destinationConfigFromDefaults,
+  eq,
+  inArray,
+  schema,
+  sql,
+  withOrg,
+} from "@triagefox/db";
+import { isSourceProvider, PROVIDER_NAMES, SOURCE_PROVIDERS } from "@triagefox/shared";
 import { db } from "./db";
 
 type Automation = typeof schema.automations.$inferSelect;
 
-/** One automation per Crisp connection; the app shows the first one. */
+/** The app shows the workspace's first automation; its source is a chat connection (Crisp or Chatwoot). */
 export async function getAutomation(orgId: string): Promise<Automation | null> {
   const [row] = await withOrg(db(), orgId, (tx) =>
     tx.select().from(schema.automations).orderBy(schema.automations.createdAt).limit(1),
@@ -12,20 +22,31 @@ export async function getAutomation(orgId: string): Promise<Automation | null> {
   return row ?? null;
 }
 
-/** Creates the (paused) automation on the workspace's active Crisp connection if there is none yet. */
+/** Creates the (paused) automation on the workspace's first active chat source if there is none yet. */
 export async function ensureAutomation(orgId: string): Promise<Automation | null> {
   const existing = await getAutomation(orgId);
   if (existing) return existing;
   return withOrg(db(), orgId, async (tx) => {
-    const [crisp] = await tx
+    const [source] = await tx
       .select()
       .from(schema.connections)
-      .where(and(eq(schema.connections.provider, "crisp"), eq(schema.connections.status, "active")))
+      .where(
+        and(
+          inArray(schema.connections.provider, [...SOURCE_PROVIDERS]),
+          eq(schema.connections.status, "active"),
+        ),
+      )
+      .orderBy(schema.connections.createdAt)
       .limit(1);
-    if (!crisp) return null;
+    if (!source) return null;
     const [row] = await tx
       .insert(schema.automations)
-      .values({ orgId, sourceConnectionId: crisp.id, name: "Crisp to tickets", enabled: false })
+      .values({
+        orgId,
+        sourceConnectionId: source.id,
+        name: `${PROVIDER_NAMES[source.provider]} to tickets`,
+        enabled: false,
+      })
       .returning();
     return row ?? null;
   });
@@ -46,7 +67,7 @@ export async function syncDestinations(orgId: string, automationId: string) {
       .from(schema.automationDestinations)
       .where(eq(schema.automationDestinations.automationId, automationId));
     for (const c of conns) {
-      if (c.provider === "crisp") continue;
+      if (isSourceProvider(c.provider)) continue;
       const fresh = destinationConfigFromDefaults(c);
       if (!fresh) continue;
       const have = existing.find((d) => d.connectionId === c.id);

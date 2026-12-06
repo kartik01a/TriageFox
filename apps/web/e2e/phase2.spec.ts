@@ -79,7 +79,12 @@ test("connections page shows each provider, empty at first", async () => {
   // Linear is listed only on servers that configured it (LINEAR_CLIENT_ID).
   const linear = !!process.env.LINEAR_CLIENT_ID;
   await expect(page.getByRole("heading", { name: /^Linear/ })).toHaveCount(linear ? 1 : 0);
-  await expect(page.getByText("Not connected yet.")).toHaveCount(linear ? 4 : 3);
+  // Chatwoot likewise needs HOOK_SECRETS_KEY.
+  const chatwoot = !!process.env.HOOK_SECRETS_KEY;
+  await expect(page.getByRole("heading", { name: /^Chatwoot/ })).toHaveCount(chatwoot ? 1 : 0);
+  await expect(page.getByText("Not connected yet.")).toHaveCount(
+    3 + (linear ? 1 : 0) + (chatwoot ? 1 : 0),
+  );
   await expect(page.getByRole("link", { name: "AI key" })).toBeVisible();
 });
 

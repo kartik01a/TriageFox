@@ -1,13 +1,10 @@
 import { type AiProvider, modelConfig, OpenAiProvider, redact, triage } from "@triagefox/ai";
-import {
-  buildTicketBody,
-  type CrispConversation,
-  type CrispPluginClient,
-} from "@triagefox/connectors";
+import { buildTicketBody, type ChatConversation } from "@triagefox/connectors";
 import { and, eq, schema, withOrg } from "@triagefox/db";
 import type { RpcOutput } from "@triagefox/rpc";
 import { RpcError } from "@triagefox/rpc";
 import { resolveAiKey } from "../pipeline/ai-key";
+import { chatSource, type SourceDeps } from "../pipeline/sources";
 import { toAiMessages } from "../pipeline/triage";
 import { transcribeVoiceNotes } from "../pipeline/voice";
 import type { Ctx } from "./context";
@@ -22,7 +19,7 @@ const PER_HOUR = 3;
  */
 export async function dryRun(
   ctx: Ctx,
-  crisp: CrispPluginClient,
+  sources: SourceDeps,
   input: { orgId: string; automationId: string },
   providerFor?: (key: string) => AiProvider,
 ): Promise<RpcOutput<"automation.dryRun">> {
@@ -42,9 +39,9 @@ export async function dryRun(
       .from(schema.connections)
       .where(eq(schema.connections.id, automation.sourceConnectionId)),
   );
-  const websiteId = String(source?.metadata.websiteId ?? "");
-  if (source?.status !== "active" || !websiteId)
-    throw new RpcError("invalid", "Connect Crisp first.");
+  const found = source?.status === "active" ? chatSource(sources, source) : null;
+  if (!found) throw new RpcError("invalid", "Connect Crisp or Chatwoot first.");
+  const chat = found;
 
   const key = await resolveAiKey(ctx, orgId);
   if (!key) throw new RpcError("not_configured", "No OpenAI key is configured.");
@@ -56,7 +53,7 @@ export async function dryRun(
   if (used > PER_HOUR)
     throw new RpcError("rate_limited", "You've tried this a few times already. Please wait a bit.");
 
-  const refs = (await crisp.listConversations(websiteId, 1)).slice(0, HOW_MANY);
+  const refs = (await chat.listConversations(1)).slice(0, HOW_MANY);
   const provider = providerFor?.(key.key) ?? new OpenAiProvider({ apiKey: key.key });
   const models = modelConfig(ctx.config);
   const settings = automation.settings;
@@ -66,9 +63,9 @@ export async function dryRun(
   const queue = [...refs];
   async function worker() {
     for (let ref = queue.shift(); ref; ref = queue.shift()) {
-      let conversation: CrispConversation;
+      let conversation: ChatConversation;
       try {
-        conversation = await crisp.fetchConversation(websiteId, ref.sessionId);
+        conversation = await chat.fetchConversation(ref.sourceId);
       } catch {
         continue;
       }

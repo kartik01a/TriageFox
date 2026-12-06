@@ -1,4 +1,4 @@
-import { PROVIDER_NAMES } from "@triagefox/shared";
+import { isSourceProvider, PROVIDER_NAMES } from "@triagefox/shared";
 import type { Metadata } from "next";
 import Link from "next/link";
 import {
@@ -13,13 +13,17 @@ import { StatusBadge } from "@/components/status-badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { automationOverview } from "@/lib/automations";
+import { listConnections } from "@/lib/connections";
 import { requireWorkspace } from "@/lib/workspace";
 
 export const metadata: Metadata = { title: "Automation" };
 
 export default async function AutomationPage() {
   const { workspace, canManage } = await requireWorkspace();
-  const o = await automationOverview(workspace.id);
+  const [o, connections] = await Promise.all([
+    automationOverview(workspace.id),
+    listConnections(workspace.id),
+  ]);
 
   if (!o) {
     return (
@@ -27,7 +31,7 @@ export default async function AutomationPage() {
         <h1 className="text-2xl font-bold tracking-tight">Automation</h1>
         <Card className="space-y-3">
           <p className="text-sm text-muted-foreground">
-            There is no automation yet. Connect Crisp, then follow the setup steps.
+            There is no automation yet. Connect Crisp or Chatwoot, then follow the setup steps.
           </p>
           <Link href="/app/setup" className={buttonVariants({ size: "md" })}>
             Open setup
@@ -38,9 +42,18 @@ export default async function AutomationPage() {
   }
 
   const { automation, source, destinations, failedTickets } = o;
-  const sourceName =
-    (source?.metadata as { websiteName?: string; websiteId?: string } | undefined)?.websiteName ??
-    "Crisp";
+  const sourceMeta = source?.metadata as { websiteName?: string; accountName?: string } | undefined;
+  const sourceName = source
+    ? `${PROVIDER_NAMES[source.provider]}${
+        (sourceMeta?.websiteName ?? sourceMeta?.accountName)
+          ? ` · ${sourceMeta?.websiteName ?? sourceMeta?.accountName}`
+          : ""
+      }`
+    : "Chat";
+  // Each workspace runs one automation on one chat source; other sources stay connected but unread.
+  const unusedSources = connections.filter(
+    (c) => isSourceProvider(c.provider) && c.status === "active" && c.id !== source?.id,
+  );
   return (
     <div className="space-y-8">
       <div className="flex flex-wrap items-start justify-between gap-4">
@@ -60,6 +73,14 @@ export default async function AutomationPage() {
           No tool is receiving tickets. Chats are still read, but new tickets are not created in
           Trello, Jira or Linear, and they are not sent later. Tick “Send tickets here” on at least
           one below.
+        </p>
+      )}
+
+      {unusedSources.length > 0 && (
+        <p className="rounded-lg bg-muted px-4 py-3 text-sm" role="status">
+          This automation reads chats from {sourceName}. Also connected but not read:{" "}
+          {unusedSources.map((c) => PROVIDER_NAMES[c.provider]).join(", ")}. A workspace runs one
+          automation, so use a separate workspace for each chat tool.
         </p>
       )}
 

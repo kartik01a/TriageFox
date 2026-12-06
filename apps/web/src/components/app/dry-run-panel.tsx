@@ -126,7 +126,7 @@ export function DryRunPanel({ automationId }: { automationId: string }) {
                       rel="noopener noreferrer"
                       className="font-medium text-primary hover:underline"
                     >
-                      Open the Crisp conversation
+                      Open the conversation
                     </a>
                   </div>
                 )}

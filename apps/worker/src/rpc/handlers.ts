@@ -12,12 +12,13 @@ import {
   revokeLinearToken,
   TrelloClient,
 } from "@triagefox/connectors";
-import { encryptHookSecret, openSecret } from "@triagefox/crypto";
+import { openSecret } from "@triagefox/crypto";
 import { and, eq, schema, withOrg } from "@triagefox/db";
 import { RpcError } from "@triagefox/rpc";
 import type { RpcHandlers } from "@triagefox/rpc/server";
 import { PROVIDER_NAMES } from "@triagefox/shared";
 import { chatwootClient } from "../chatwoot";
+import { linkChatwoot } from "./chatwoot";
 import {
   type Ctx,
   deleteConnection,
@@ -327,78 +328,17 @@ export function createHandlers(ctx: Ctx): RpcHandlers {
 
     async "chatwoot.connect"({ orgId, connectionId }) {
       const c = await loadConnection(ctx, orgId, connectionId, "chatwoot");
-      if (c.status !== "pending")
+      if (c.status !== "pending" || !c.credentialsSealed)
         throw new RpcError("invalid", "This connection is already set up.");
-      const key = ctx.config.HOOK_SECRETS_KEY;
-      if (!key) {
-        await deleteConnection(ctx, c);
-        throw new RpcError("not_configured", "Chatwoot is not set up on this server.");
-      }
-      const refuse = async (message: string): Promise<never> => {
-        await deleteConnection(ctx, c);
-        throw new RpcError("invalid", message);
-      };
-      let client: Awaited<ReturnType<typeof chatwootClient>>;
-      let profile: Awaited<ReturnType<typeof client.profile>>;
-      try {
-        client = await chatwootClient(ctx, c);
-        profile = await client.profile();
-      } catch (err) {
-        if (err instanceof ProviderError && err.kind === "auth")
-          return refuse(
-            "Chatwoot did not accept this access token. Copy it again from the user's Profile settings.",
-          );
-        if (err instanceof ProviderError && (err.kind === "invalid" || err.kind === "not_found"))
-          return refuse(
-            "TriageFox could not reach the Chatwoot API at that address. Check the address (e.g. https://app.chatwoot.com).",
-          );
-        await deleteConnection(ctx, c);
-        return failWith(ctx, null, "Chatwoot", err);
-      }
-      if (profile.role === null)
-        return refuse(
-          `This user is not a member of Chatwoot account ${String(c.metadata.accountId)}. Check the account id in the Chatwoot address bar.`,
-        );
-      if (profile.role !== "administrator")
-        return refuse(
-          "This Chatwoot user needs the Administrator role, so TriageFox can add its webhook. Change the role under Settings → Agents.",
-        );
+      return linkChatwoot(ctx, c, c.credentialsSealed, () => deleteConnection(ctx, c));
+    },
 
-      let webhook: { id: number; secret: string };
-      try {
-        webhook = await client.createWebhook(`${ctx.config.APP_URL}/api/webhooks/chatwoot/${c.id}`);
-      } catch (err) {
-        if (err instanceof ProviderError && err.kind === "invalid")
-          return refuse(
-            "Chatwoot did not return a webhook signing secret. TriageFox needs Chatwoot 4.11 or newer.",
-          );
-        await deleteConnection(ctx, c);
-        return failWith(ctx, null, "Chatwoot", err);
-      }
-      try {
-        const inboxes = await client.inboxes();
-        await updateConnection(ctx, c, {
-          status: "active",
-          statusDetail: null,
-          lastVerifiedAt: new Date(),
-          metadata: {
-            ...c.metadata,
-            accountName: profile.accountName ?? `Account ${String(c.metadata.accountId)}`,
-            webhookId: webhook.id,
-            hookSecret: encryptHookSecret(
-              webhook.secret,
-              { orgId: c.orgId, recordId: c.id, purpose: "connection.hookSecret" },
-              key,
-            ),
-            inboxIds: null,
-          },
-        });
-        return { accountName: profile.accountName ?? "Chatwoot", inboxes };
-      } catch (err) {
-        await client.deleteWebhook(webhook.id).catch(() => undefined);
-        await deleteConnection(ctx, c);
-        return failWith(ctx, null, "Chatwoot", err);
-      }
+    async "chatwoot.reconnect"({ orgId, connectionId, credentialsSealed }) {
+      const c = await loadConnection(ctx, orgId, connectionId, "chatwoot");
+      if (c.status === "pending")
+        throw new RpcError("invalid", "This connection is not set up yet.");
+      // The old connection (and the automation on it) stays as it was if the new token fails.
+      return linkChatwoot(ctx, c, credentialsSealed, async () => undefined);
     },
 
     async "chatwoot.inboxes"({ orgId, connectionId }) {
@@ -494,14 +434,18 @@ export function createHandlers(ctx: Ctx): RpcHandlers {
 
     async "automation.dryRun"(input) {
       try {
-        return await dryRun(ctx, crispPlugin(ctx), input);
+        return await dryRun(
+          ctx,
+          { crisp: () => crispPlugin(ctx), chatwoot: (c) => chatwootClient(ctx, c) },
+          input,
+        );
       } catch (err) {
         if (err instanceof AiError) {
           if (err.kind === "auth" || err.kind === "no_quota")
             throw new RpcError("auth_expired", "The OpenAI key was rejected or is out of credit.");
           throw new RpcError("unavailable", "The AI is not responding. Please try again shortly.");
         }
-        return failWith(ctx, null, "Crisp", err);
+        return failWith(ctx, null, "The chat tool", err);
       }
     },
 
