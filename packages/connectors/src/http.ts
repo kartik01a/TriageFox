@@ -2,7 +2,7 @@ export type FetchLike = typeof fetch;
 
 export class ProviderError extends Error {
   constructor(
-    readonly provider: "trello" | "jira" | "linear" | "crisp" | "openai",
+    readonly provider: "trello" | "jira" | "linear" | "crisp" | "chatwoot" | "openai",
     /** Our classification, independent of the provider's wording. */
     readonly kind: "auth" | "not_found" | "rate_limited" | "invalid" | "unavailable",
     message: string,
@@ -34,10 +34,12 @@ export async function requestJson<T>(
   try {
     res = await fetchImpl(url, { ...init, signal: AbortSignal.timeout(timeoutMs) });
   } catch (err) {
+    // An address the SSRF guard refused will not get better by retrying.
+    const refused = (err as Error).name === "UnsafeUrlError";
     throw new ProviderError(
       provider,
-      "unavailable",
-      `${provider} is unreachable: ${(err as Error).message}`,
+      refused ? "invalid" : "unavailable",
+      `${provider} ${refused ? "address refused" : "is unreachable"}: ${(err as Error).message}`,
     );
   }
   const text = await res.text();

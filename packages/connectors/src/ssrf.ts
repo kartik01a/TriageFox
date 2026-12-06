@@ -83,6 +83,34 @@ export function checkUrlShape(raw: string, allowedHosts: string[]): URL {
   return url;
 }
 
+/**
+ * A fetch for API calls to a customer-supplied host (a self-hosted Chatwoot): the host must resolve to
+ * public addresses only, and redirects are refused. `allowPrivate` (self-host only) lifts the address check
+ * and allows plain http, for a tool running on the same private network.
+ */
+export function guardedFetch(opts: {
+  allowPrivate?: boolean;
+  fetch?: typeof fetch;
+  resolve?: Resolver;
+}): typeof fetch {
+  const fetchImpl = opts.fetch ?? fetch;
+  const resolve = opts.resolve ?? defaultResolver;
+  return (async (input: string | URL | Request, init?: RequestInit) => {
+    const url = new URL(input instanceof Request ? input.url : String(input));
+    if (!opts.allowPrivate) {
+      checkUrlShape(url.toString(), [url.hostname]);
+      const addresses = await resolve(url.hostname).catch(() => {
+        throw new UnsafeUrlError("Host could not be resolved");
+      });
+      if (addresses.length === 0 || addresses.some(isPrivateIp))
+        throw new UnsafeUrlError("Host resolves to a non-public address");
+    } else if (url.protocol !== "https:" && url.protocol !== "http:") {
+      throw new UnsafeUrlError("Only http(s) URLs are allowed");
+    }
+    return fetchImpl(input, { ...init, redirect: "manual" });
+  }) as typeof fetch;
+}
+
 export interface SafeDownload {
   stream: ReadableStream<Uint8Array>;
   contentType: string;
@@ -92,6 +120,11 @@ export interface SafeDownload {
 
 export interface SafeDownloadOptions {
   allowedHosts: string[];
+  /**
+   * The first address must be on `allowedHosts`; redirects from it may then go to any public https host
+   * (Chatwoot's file links redirect to the install's own storage bucket, whatever it is).
+   */
+  followPublicRedirects?: boolean;
   maxBytes?: number;
   timeoutMs?: number;
   maxRedirects?: number;
@@ -111,7 +144,10 @@ export async function safeDownload(
 
   let current = rawUrl;
   for (let hop = 0; hop <= (opts.maxRedirects ?? 3); hop++) {
-    const url = checkUrlShape(current, opts.allowedHosts);
+    const url =
+      hop > 0 && opts.followPublicRedirects
+        ? checkUrlShape(current, [new URL(current).hostname])
+        : checkUrlShape(current, opts.allowedHosts);
     const addresses = await resolve(url.hostname).catch(() => {
       throw new UnsafeUrlError("Host could not be resolved");
     });
