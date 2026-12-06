@@ -63,6 +63,8 @@ export const webEnvSchema = z.object({
    * published image works for any install; a NEXT_PUBLIC_ variable would be frozen into the build instead.
    */
   SUPPORT_CRISP_WEBSITE_ID: z.string().optional(),
+  /** Encrypts per-webhook signing secrets (Chatwoot, ADR 0018); the web app verifies hooks with them. */
+  HOOK_SECRETS_KEY: z.string().optional(),
   /** Google Analytics 4 measurement id (G-…), public website only and after consent (ADR 0017). Not a secret. */
   GA_MEASUREMENT_ID: z.string().optional(),
 });
@@ -97,6 +99,10 @@ export const workerEnvSchema = z.object({
   CRISP_PLUGIN_ID: z.string().optional(),
   CRISP_PLUGIN_KEY: z.string().optional(),
   CRISP_PLUGIN_UUID: z.string().optional(),
+  /** Encrypts per-webhook signing secrets (Chatwoot, ADR 0018). Without it Chatwoot cannot be connected. */
+  HOOK_SECRETS_KEY: z.string().optional(),
+  /** Self-host only: allow a Chatwoot on a private network (and plain http). Ignored when hosted. */
+  CHATWOOT_ALLOW_PRIVATE: bool,
   /** How far back the reconcile job looks for conversations whose hook may have been dropped. */
   RECONCILE_LOOKBACK_MIN: z.coerce.number().int().positive().default(180),
   /** JSON object: key version -> base64 private key. Worker ONLY. Never set on the web app. */

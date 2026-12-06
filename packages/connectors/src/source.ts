@@ -27,4 +27,14 @@ export interface ChatConversation {
   url: string;
   /** The only hosts customer files may be downloaded from (with `safeDownload`). */
   fileHosts: string[];
+  /** File links on `fileHosts` may redirect to any public https host (a Chatwoot install's storage bucket). */
+  followFileRedirects?: boolean;
+}
+
+/** A recently active conversation, for reconcile. */
+export interface ChatConversationRef {
+  sourceId: string;
+  /** Milliseconds. */
+  updatedAt: number;
+  state: "open" | "resolved";
 }

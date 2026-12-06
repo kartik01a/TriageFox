@@ -11,7 +11,7 @@ import {
 import { type Job, Worker } from "bullmq";
 import type { PipelineDeps } from "./deps";
 import { evaluateThread } from "./evaluate";
-import { reconcileCrisp } from "./reconcile";
+import { reconcileSources } from "./reconcile";
 
 export interface PipelineWorkerOptions {
   queueName?: string;
@@ -41,7 +41,7 @@ export function startPipelineWorker(deps: PipelineDeps, opts: PipelineWorkerOpti
           return evaluateThread(deps, payload, job, token);
         }
         case JOBS.reconcile:
-          return reconcileCrisp(deps, { lookbackMs: opts.lookbackMs ?? 3 * 60 * 60 * 1000 });
+          return reconcileSources(deps, { lookbackMs: opts.lookbackMs ?? 3 * 60 * 60 * 1000 });
         case JOBS.deliver: {
           const payload = deliverPayload.parse(job.data);
           await deps.deliver(payload, {

@@ -33,6 +33,64 @@ export async function findCrispRoutes(db: Db, websiteId: string): Promise<CrispR
   }));
 }
 
+export interface ChatwootHookRoutes {
+  orgId: string;
+  /** Encrypted with HOOK_SECRETS_KEY; open with `decryptHookSecret`. */
+  hookSecret: string | null;
+  /** Watched Chatwoot inboxes; null = all. */
+  inboxIds: number[] | null;
+  routes: CrispRoute[];
+}
+
+/** Everything the Chatwoot webhook route needs about one connection (migration 0015), or null. */
+export async function findChatwootHookRoutes(
+  db: Db,
+  connectionId: string,
+): Promise<ChatwootHookRoutes | null> {
+  const rows = await db.execute<{
+    org_id: string;
+    hook_secret: string | null;
+    inbox_ids: unknown;
+    automation_id: string;
+    quiet_window_sec: number;
+  }>(
+    sql`select org_id, hook_secret, inbox_ids, automation_id, quiet_window_sec from chatwoot_hook_routes(${connectionId}::uuid)`,
+  );
+  const first = rows[0];
+  if (!first) return null;
+  const ids = Array.isArray(first.inbox_ids)
+    ? first.inbox_ids.filter((n): n is number => typeof n === "number")
+    : null;
+  return {
+    orgId: first.org_id,
+    hookSecret: first.hook_secret,
+    inboxIds: ids && ids.length > 0 ? ids : null,
+    routes: rows.map((r) => ({
+      orgId: r.org_id,
+      connectionId,
+      automationId: r.automation_id,
+      quietWindowSec: Number(r.quiet_window_sec),
+    })),
+  };
+}
+
+export async function listChatwootReconcileTargets(db: Db): Promise<CrispRoute[]> {
+  const rows = await db.execute<{
+    org_id: string;
+    connection_id: string;
+    automation_id: string;
+    quiet_window_sec: number;
+  }>(
+    sql`select org_id, connection_id, automation_id, quiet_window_sec from chatwoot_reconcile_targets()`,
+  );
+  return rows.map((r) => ({
+    orgId: r.org_id,
+    connectionId: r.connection_id,
+    automationId: r.automation_id,
+    quietWindowSec: Number(r.quiet_window_sec),
+  }));
+}
+
 export async function listReconcileTargets(db: Db): Promise<ReconcileTarget[]> {
   const rows = await db.execute<{
     org_id: string;

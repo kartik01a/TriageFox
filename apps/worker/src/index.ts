@@ -7,6 +7,7 @@ import { createLogger } from "@triagefox/shared";
 import { Queue, UnrecoverableError, Worker } from "bullmq";
 import { Redis } from "ioredis";
 import { createBillingHooks } from "./billing";
+import { chatwootClient } from "./chatwoot";
 import { describeProviders, loadConfig, verifyKeyring } from "./config";
 import { keepConnectionsAlive } from "./keepalive";
 import { createNotifier, revokedNotice } from "./notify";
@@ -96,12 +97,14 @@ const crisp = () => {
     throw new UnrecoverableError("Crisp is not configured on this server");
   return new CrispPluginClient({ identifier, key, pluginId });
 };
+const chatwoot = (c: Parameters<typeof chatwootClient>[1]) => chatwootClient(ctx, c);
 const pipeline = startPipelineWorker(
   {
     db,
     redis: connection,
     queue: pipelineQueue,
     crisp,
+    chatwoot,
     log,
     onRevoked,
     alert,
@@ -118,6 +121,7 @@ const pipeline = startPipelineWorker(
     deliver: createDeliver({
       ctx,
       crisp,
+      chatwoot,
     }),
     reminders:
       config.APP_MODE === "hosted" ? () => sendBillingReminders({ db, notifier }) : undefined,
@@ -125,6 +129,7 @@ const pipeline = startPipelineWorker(
     applyUpdate: createUpdate({
       ctx,
       crisp,
+      chatwoot,
       enqueueDelivery: (p) => scheduleDelivery(pipelineQueue, p),
     }),
   },

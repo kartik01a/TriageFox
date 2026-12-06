@@ -4,7 +4,7 @@
  * never touched here: the script only runs when .env has none.
  */
 import { randomBytes } from "node:crypto";
-import { generateKeyPair } from "@triagefox/crypto";
+import { generateHookSecretsKey, generateKeyPair } from "@triagefox/crypto";
 
 const kp = await generateKeyPair();
 const lines = [
@@ -12,5 +12,6 @@ const lines = [
   "CRYPTO_CURRENT_VERSION=1",
   `CRYPTO_PUBLIC_KEYS=${JSON.stringify({ 1: kp.publicKey })}`,
   `CRYPTO_PRIVATE_KEYS=${JSON.stringify({ 1: kp.privateKey })}`,
+  `HOOK_SECRETS_KEY=${generateHookSecretsKey()}`,
 ];
 process.stdout.write(`${lines.join("\n")}\n`);

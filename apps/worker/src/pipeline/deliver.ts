@@ -7,7 +7,12 @@ import {
 } from "@triagefox/connectors";
 import { and, eq, schema, withOrg } from "@triagefox/db";
 import { type DeliverPayload, withLock } from "@triagefox/pipeline";
-import { type Priority, TICKET_TYPE_LABELS, type TicketType } from "@triagefox/shared";
+import {
+  PROVIDER_NAMES,
+  type Priority,
+  TICKET_TYPE_LABELS,
+  type TicketType,
+} from "@triagefox/shared";
 import { UnrecoverableError } from "bullmq";
 import { type Ctx, openCredentials, updateConnection } from "../rpc/context";
 import { jiraAccessToken, linearClient, trello } from "../rpc/handlers";
@@ -24,12 +29,7 @@ import {
 } from "./shared";
 import type { SourceDeps } from "./sources";
 
-const PROVIDER_LABEL = {
-  crisp: "Crisp",
-  trello: "Trello",
-  jira: "Jira",
-  linear: "Linear",
-} as const;
+const PROVIDER_LABEL = PROVIDER_NAMES;
 
 type Issue = typeof schema.issues.$inferSelect;
 type Destination = typeof schema.automationDestinations.$inferSelect;

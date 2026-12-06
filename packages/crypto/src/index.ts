@@ -135,3 +135,5 @@ export function maskSecret(secret: string): string {
   const prefix = secret.startsWith("sk-") ? "sk-" : "";
   return `${prefix}…${secret.slice(-4)}`;
 }
+
+export * from "./hook-secret";

@@ -1,4 +1,5 @@
 import {
+  type ChatConversation,
   type ChatMessage,
   type LinearClient,
   ProviderError,
@@ -213,7 +214,7 @@ export interface FileDeps extends SourceDeps {
  * only from the hosts that conversation's source serves files from.
  */
 export function fileTools(deps: FileDeps) {
-  const hostsByUrl = new Map<string, string[]>();
+  const hostsByUrl = new Map<string, Pick<ChatConversation, "fileHosts" | "followFileRedirects">>();
   return {
     async filesFor(ids: string[], sourceConnection: Connection, sourceId: string) {
       if (ids.length === 0) return [];
@@ -228,12 +229,13 @@ export function fileTools(deps: FileDeps) {
         )
         .slice(0, MAX_ATTACHMENTS)
         .map((m) => m.file);
-      for (const f of files) hostsByUrl.set(f.url, conversation.fileHosts);
+      for (const f of files) hostsByUrl.set(f.url, conversation);
       return files;
     },
     async download(url: string) {
       const d = await safeDownload(url, {
-        allowedHosts: hostsByUrl.get(url) ?? [],
+        allowedHosts: hostsByUrl.get(url)?.fileHosts ?? [],
+        followPublicRedirects: hostsByUrl.get(url)?.followFileRedirects,
         maxBytes: MAX_FILE_BYTES,
         ...deps.download,
       });

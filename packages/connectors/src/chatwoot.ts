@@ -1,5 +1,5 @@
 import { type FetchLike, ProviderError, requestJson } from "./http";
-import type { ChatConversation, ChatMessage } from "./source";
+import type { ChatConversation, ChatConversationRef, ChatMessage } from "./source";
 import { guardedFetch, type Resolver } from "./ssrf";
 
 /**
@@ -21,11 +21,7 @@ export interface ChatwootConversation extends ChatConversation {
   inboxId: number | null;
 }
 
-export interface ChatwootConversationRef {
-  sourceId: string;
-  /** Milliseconds. */
-  updatedAt: number;
-  state: "open" | "resolved";
+export interface ChatwootConversationRef extends ChatConversationRef {
   inboxId: number | null;
 }
 
@@ -286,6 +282,7 @@ export class ChatwootClient {
       messages,
       url: chatwootConversationUrl(this.opts.baseUrl, this.opts.accountId, conversationId),
       fileHosts: [new URL(this.opts.baseUrl).hostname],
+      followFileRedirects: true,
     };
   }
 }

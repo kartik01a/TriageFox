@@ -122,6 +122,7 @@ const PROVIDER_NAMES: Record<string, string> = {
   trello: "Trello",
   jira: "Jira",
   linear: "Linear",
+  chatwoot: "Chatwoot",
 };
 
 /** The email a workspace owner gets when a connection stops working, with what to do about it. */

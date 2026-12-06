@@ -8,7 +8,7 @@ import {
 import { openSecret } from "@triagefox/crypto";
 import { and, eq, schema, withOrg } from "@triagefox/db";
 import { type DeliverPayload, type UpdatePayload, withLock } from "@triagefox/pipeline";
-import type { Priority, TicketType } from "@triagefox/shared";
+import { PROVIDER_NAMES, type Priority, type TicketType } from "@triagefox/shared";
 import { UnrecoverableError } from "bullmq";
 import { openCredentials, updateConnection } from "../rpc/context";
 import { jiraAccessToken, linearClient, trello } from "../rpc/handlers";
@@ -90,9 +90,7 @@ export function createUpdate(deps: UpdateDeps) {
         ),
     );
     if (!connection || !thread || !automation || !source) return;
-    const where = ({ crisp: "Crisp", trello: "Trello", jira: "Jira", linear: "Linear" } as const)[
-      connection.provider
-    ];
+    const where = PROVIDER_NAMES[connection.provider];
     const say = (kind: string, message: string, refs: Record<string, unknown> = {}) =>
       withOrg(ctx.db, p.orgId, (tx) =>
         tx.insert(schema.activityLog).values({

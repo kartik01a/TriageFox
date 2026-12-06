@@ -16,6 +16,7 @@ import { openSecret } from "@triagefox/crypto";
 import { and, eq, schema, withOrg } from "@triagefox/db";
 import { RpcError } from "@triagefox/rpc";
 import type { RpcHandlers } from "@triagefox/rpc/server";
+import { PROVIDER_NAMES } from "@triagefox/shared";
 import {
   type Ctx,
   deleteConnection,
@@ -29,12 +30,7 @@ import {
 import { dryRun } from "./dry-run";
 
 type Connection = Awaited<ReturnType<typeof loadConnection>>;
-const PROVIDER_LABEL = {
-  crisp: "Crisp",
-  trello: "Trello",
-  jira: "Jira",
-  linear: "Linear",
-} as const;
+const PROVIDER_LABEL = PROVIDER_NAMES;
 const REFRESH_MARGIN_MS = 2 * 60 * 1000;
 
 export function trello(ctx: Ctx, token: string) {

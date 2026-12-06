@@ -49,6 +49,7 @@ export async function transcribeVoiceNotes(args: {
     try {
       const d = await safeDownload(file.url, {
         allowedHosts: args.conversation.fileHosts,
+        followPublicRedirects: args.conversation.followFileRedirects,
         maxBytes: MAX_VOICE_BYTES,
         ...args.download,
       });

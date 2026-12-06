@@ -52,6 +52,8 @@ export interface PipelineDeps {
   queue: Queue;
   /** Returns the Crisp client, or throws when the platform has no Crisp credentials. */
   crisp: () => CrispSource;
+  /** Opens a Chatwoot connection's client (ADR 0018); absent where Chatwoot is not wired in. */
+  chatwoot?: import("./sources").SourceDeps["chatwoot"];
   triage: Triage;
   deliver: Deliver;
   applyUpdate: ApplyUpdate;

@@ -1,14 +1,14 @@
 /**
  * Fills .env from .env.example without ever printing secret values:
  *  - copies missing variables that have a default in .env.example
- *  - generates BETTER_AUTH_SECRET and the sealed-box keypair when they are empty
+ *  - generates BETTER_AUTH_SECRET, the sealed-box keypair and HOOK_SECRETS_KEY when they are empty
  * Existing values are never overwritten.
  */
 import { randomBytes } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { generateKeyPair } from "../src/index";
+import { generateHookSecretsKey, generateKeyPair } from "../src/index";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
 const examplePath = join(root, ".env.example");
@@ -45,6 +45,8 @@ if (empty("CRYPTO_PUBLIC_KEYS") || empty("CRYPTO_PRIVATE_KEYS")) {
   set("CRYPTO_PUBLIC_KEYS", JSON.stringify({ 1: kp.publicKey }));
   set("CRYPTO_PRIVATE_KEYS", JSON.stringify({ 1: kp.privateKey }));
 }
+
+if (empty("HOOK_SECRETS_KEY")) set("HOOK_SECRETS_KEY", generateHookSecretsKey());
 
 // Drop empty placeholders that we are about to replace, then append the new values.
 let next = current

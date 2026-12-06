@@ -1,4 +1,5 @@
 import { schema, withOrg } from "@triagefox/db";
+import { PROVIDER_NAMES } from "@triagefox/shared";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -15,7 +16,7 @@ import { requireWorkspace } from "@/lib/workspace";
 
 export const metadata: Metadata = { title: "Overview" };
 
-const NAMES = { crisp: "Crisp", trello: "Trello", jira: "Jira", linear: "Linear" } as const;
+const NAMES = PROVIDER_NAMES;
 
 export default async function OverviewPage() {
   const { workspace } = await requireWorkspace();
