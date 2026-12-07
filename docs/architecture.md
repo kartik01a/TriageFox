@@ -53,7 +53,7 @@ apps/
     app/api/webhooks/crisp/route.ts   single plugin-hook endpoint, routed by website_id
     app/api/webhooks/billing/route.ts
     app/api/oauth/{trello,jira}/callback/route.ts
-    app/crisp/settings/               Crisp plugin settings page (links a Crisp website to a workspace)
+    app/crisp/link/                   Crisp plugin settings page + code form (links a website, ADR 0019)
   worker/                 BullMQ processors
     thread.evaluate · ticket.deliver · ticket.update · attachment.copy · crisp.reconcile
 packages/
@@ -208,7 +208,7 @@ The web app never holds decrypted credentials. When it needs something only a cu
 - **Attachments:** every file the customer sends (screenshots, documents, voice messages, videos) goes on the ticket (`apps/worker/src/pipeline/files.ts`, requirements §13). The AI's `relevantAttachmentIds` only decides which ticket a file goes on when a chat yields several tickets; unmatched files go on all of them; a new ticket skips files already on another ticket from the same chat; follow-ups and duplicates carry only files sent since the last analysis. Unnamed Crisp files get a readable name with an extension (`voice-message-2026-11-02-0905.webm`).
 - **Label choice (ADR 0013):** `GET/POST/PUT /api/connections/[id]/labels` lists, creates (Trello) and saves the customer's labels via the worker (`trello.listLabels`, `trello.createLabel`, `jira.listLabels`). Saved in `defaults.labels` (Trello: label id or null per level and type) or `defaults.typeLabels` (Jira), copied into `automation_destinations.config` as `labelMap` / `typeLabels`. The worker's `ensureTrelloLabels` uses the choice, falls back to the default labels, and skips a chosen label that has left the board.
 - **Voice messages (ADR 0014):** `apps/worker/src/pipeline/voice.ts` downloads the newest 3 customer voice messages (≤ 5 min, ≤ 25 MB, Crisp storage only) and transcribes them with `AI_MODEL_TRANSCRIBE` (default `gpt-transcribe`) through `AiProvider.transcribe`. `toAiMessages` gives the AI the text as "(voice message, transcribed) …"; the cost is added to the run. Nothing is stored; failures are logged as `voice_not_transcribed` and the analysis continues.
-- **Linking Crisp before the plugin is activated:** `pnpm --filter @triagefox/worker dev:crisp-link` (development only) prints the page address Crisp's widget would open, using the development token.
+- **Linking Crisp before the plugin is activated:** `pnpm --filter @triagefox/worker dev:crisp-link` (development only) prints the settings page address Crisp would open, using the development token; paste a code from *Connect Crisp* there (ADR 0019).
 
 ## Connector interfaces
 

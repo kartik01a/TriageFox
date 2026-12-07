@@ -8,6 +8,7 @@ import {
   CreateAutomationButton,
   EnableButton,
 } from "@/components/app/automation-controls";
+import { CrispConnect } from "@/components/app/crisp-connect";
 import { DryRunPanel } from "@/components/app/dry-run-panel";
 import { SettingsForm } from "@/components/app/settings-form";
 import { buttonVariants } from "@/components/ui/button";
@@ -143,10 +144,14 @@ export default async function SetupPage() {
           summary={`${source ? PROVIDER_NAMES[source.provider] : "Chat"} is connected.`}
         >
           <p className="text-sm text-muted-foreground">
-            <strong>Crisp:</strong> install the TriageFox plugin on your Crisp website, open it in
-            your Crisp inbox and choose “Continue in TriageFox”. This page updates by itself when
-            it's done.
+            <strong>Crisp:</strong> get a one-time code and paste it into the TriageFox plugin's
+            settings while you install it in Crisp. This page moves on by itself.
           </p>
+          {canManage && (
+            <div className="mt-3">
+              <CrispConnect />
+            </div>
+          )}
           {e.HOOK_SECRETS_KEY && (
             <p className="mt-2 text-sm text-muted-foreground">
               <strong>Chatwoot:</strong>{" "}

@@ -113,6 +113,13 @@
       "when": 1796550000000,
       "tag": "0015_chatwoot_source",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1796636400000,
+      "tag": "0016_crisp_link_codes",
+      "breakpoints": true
     }
   ]
 }

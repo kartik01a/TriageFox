@@ -63,3 +63,22 @@ export const crispLinkTickets = pgTable("crisp_link_tickets", {
   usedAt: timestamp("used_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
+
+/**
+ * One-time codes for linking a Crisp website at plugin install (ADR 0019): shown once in TriageFox,
+ * typed into the plugin's Crisp settings, matched by hash in the worker. Tenant data (RLS).
+ */
+export const crispLinkCodes = pgTable(
+  "crisp_link_codes",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    orgId: text("org_id").notNull(),
+    codeHash: text("code_hash").notNull().unique(),
+    createdBy: text("created_by"),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    usedAt: timestamp("used_at", { withTimezone: true }),
+    websiteId: text("website_id"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("crisp_link_codes_org_idx").on(t.orgId, t.createdAt)],
+);

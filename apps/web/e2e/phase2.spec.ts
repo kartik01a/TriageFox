@@ -40,6 +40,15 @@ const privateKeyring = (): PrivateKeyring =>
   }) as PrivateKeyring;
 
 test.describe.configure({ mode: "serial" });
+// The live Crisp test frames our local server from a stand-in https://app.crisp.chat page. Chrome
+// blocks a public page from framing localhost (local network access), which never applies in production.
+test.use({
+  launchOptions: {
+    args: [
+      "--disable-features=PrivateNetworkAccessSendPreflights,PrivateNetworkAccessRespectPreflightResults,BlockInsecurePrivateNetworkRequests,PrivateNetworkAccessForNavigations,PrivateNetworkAccessForIframes,LocalNetworkAccessChecks",
+    ],
+  },
+});
 
 const owner = newUser("Owner");
 const wsName = `Acme ${Date.now()}`;
@@ -92,32 +101,42 @@ test("the Crisp page rejects forged tokens and is the only page Crisp may frame"
   const forged = await page.request.get(
     `/crisp/link?website_id=${crypto.randomUUID()}&token=forged-token-value`,
   );
-  const text = await forged.text();
-  expect(text).not.toContain("Continue in TriageFox");
+  expect(await forged.text()).not.toContain("Connection code");
   expect(forged.headers()["content-security-policy"]).toContain(
     "frame-ancestors https://app.crisp.chat https://beta.app.crisp.chat https://marketplace.crisp.chat",
   );
   const home = await page.request.get("/");
   expect(home.headers()["content-security-policy"]).toContain("frame-ancestors 'none'");
 
-  // Issuing a link ticket requires a real Crisp token and a same-origin request.
-  const noOrigin = await page.request.post("/api/crisp/link-ticket", {
-    form: { website_id: crypto.randomUUID(), token: "x" },
+  // The code form needs a real Crisp token; a forged one links nothing and answers in the same frame.
+  const bad = await page.request.post("/crisp/link/connect", {
+    form: { website_id: crypto.randomUUID(), token: "forged", code: "TF-AAAA-BBBB" },
     maxRedirects: 0,
   });
-  expect(noOrigin.status()).toBe(403);
-  const bad = await page.request.post("/api/crisp/link-ticket", {
-    form: { website_id: crypto.randomUUID(), token: "forged" },
-    headers: { origin: BASE },
+  expect(bad.status()).toBe(303);
+  expect(bad.headers().location).toMatch(/\/crisp\/link\?.*result=(invalid|error)/);
+  expect(bad.headers()["content-security-policy"]).toContain(
+    "frame-ancestors https://app.crisp.chat",
+  );
+  const junk = await page.request.post("/crisp/link/connect", {
+    form: { website_id: "not-a-website", token: "x", code: "x" },
     maxRedirects: 0,
   });
-  expect([403, 503]).toContain(bad.status());
-  expect(bad.headers().location).toBeUndefined();
+  expect(junk.status()).toBe(400);
 });
 
-test("an unknown or expired Crisp link ticket links nothing", async () => {
-  await page.goto("/app/connections/crisp/link?ticket=does-not-exist");
-  await expect(page.getByRole("heading", { name: "This link has expired" })).toBeVisible();
+test("Connect Crisp shows a one-time code; only its hash is stored", async () => {
+  await page.goto("/app/connections");
+  await page.getByRole("button", { name: "Connect Crisp" }).click();
+  const code = (await page.getByTestId("crisp-link-code").textContent()) ?? "";
+  expect(code).toMatch(/^TF-[A-Z2-9]{4}-[A-Z2-9]{4}$/);
+  await expect(page.getByText("Waiting for Crisp…", { exact: false })).toBeVisible();
+  const rows = await ownerDb()
+    .select()
+    .from(schema.crispLinkCodes)
+    .where(eq(schema.crispLinkCodes.orgId, orgId));
+  expect(rows).toHaveLength(1);
+  expect(JSON.stringify(rows)).not.toContain(code.slice(3, 7));
 });
 
 test("Jira connect: a forged OAuth state is rejected and a failed exchange leaves nothing behind", async () => {
@@ -401,56 +420,82 @@ test("Jira (live): choose a project, see type and priority mappings, save", asyn
   }
 });
 
-test("Crisp (live): link a real website from inside the Crisp page, once only", async ({
+/**
+ * Shows our settings page the way Crisp does: inside a sandboxed iframe on app.crisp.chat (a stand-in
+ * page served by the test). No same-origin access, so no cookies: exactly what Crisp's reviewer had.
+ */
+async function openInsideCrisp(p: Page, settingsPath: string) {
+  const host = "https://app.crisp.chat/triagefox-e2e-host";
+  await p.route(host, (route) =>
+    route.fulfill({
+      contentType: "text/html",
+      body: `<!doctype html><title>Crisp</title><iframe id="plugin" style="width:600px;height:600px"
+        sandbox="allow-forms allow-scripts allow-popups" src="${BASE}${settingsPath}"></iframe>`,
+    }),
+  );
+  await p.goto(host);
+  return p.frameLocator("#plugin");
+}
+
+test("Crisp (live): link a real website with a code typed into the settings page inside Crisp", async ({
   browser,
 }) => {
   test.skip(!hasCrisp, "no Crisp plugin credentials");
   test.skip(await crispWebsiteInRealUse(env.CRISP_WEBSITE_ID), REAL_USE_REASON);
   const websiteId = env.CRISP_WEBSITE_ID as string;
-  // Crisp gives the iframe page this per-website token; we read the same value from Crisp's API.
+  // Crisp gives the settings page this per-website token; we read the same value from Crisp's API.
   const crisp = new CrispPluginClient({
     identifier: env.CRISP_PLUGIN_ID as string,
     key: env.CRISP_PLUGIN_KEY as string,
     pluginId: env.CRISP_PLUGIN_UUID as string,
   });
   const token = await crisp.getSubscriptionToken(websiteId);
-  const linkPage = `/crisp/link?website_id=${websiteId}&token=${token}&locale=en`;
+  const settingsPath = `/crisp/link?website_id=${websiteId}&token=${token}&locale=en`;
 
-  await page.goto(linkPage);
-  await expect(page.getByRole("button", { name: "Continue in TriageFox" })).toBeVisible();
-  const [popup] = await Promise.all([
-    page.waitForEvent("popup"),
-    page.getByRole("button", { name: "Continue in TriageFox" }).click(),
-  ]);
-  await expect(popup.getByRole("heading", { name: "Link this Crisp website?" })).toBeVisible();
-  const ticketUrl = popup.url();
-  expect(ticketUrl).toContain("ticket=");
-  await popup.getByRole("button", { name: new RegExp(`Link to ${wsName}`) }).click();
-  await expect(popup).toHaveURL(/\/app\/connections\/[0-9a-f-]{36}\?connected=crisp/);
-  await expect(popup.getByText(/Connected/).first()).toBeVisible();
+  // In TriageFox: get a code.
+  await page.goto("/app/connections");
+  await page.getByRole("button", { name: "Connect Crisp" }).click();
+  const code = (await page.getByTestId("crisp-link-code").textContent()) ?? "";
+
+  // In Crisp: the settings page, sandboxed. A wrong code is refused in place.
+  const crispTab = await (await browser.newContext()).newPage();
+  const frame = await openInsideCrisp(crispTab, settingsPath);
+  await frame.getByLabel("Connection code").fill("TF-ZZZZ-ZZZZ");
+  await frame.getByRole("button", { name: "Connect" }).click();
+  await expect(frame.getByText(/isn't valid or has expired/)).toBeVisible();
+  await frame.getByLabel("Connection code").fill(code.toLowerCase());
+  await frame.getByRole("button", { name: "Connect" }).click();
+  await expect(frame.getByText("Connected. You can close this.")).toBeVisible();
+
+  // TriageFox notices by itself and moves on.
+  await expect(page).toHaveURL(/\/app\/connections\/[0-9a-f-]{36}\?connected=crisp/, {
+    timeout: 20_000,
+  });
   const [row] = await connectionsFor(orgId, "crisp");
   if (!row) throw new Error("the Crisp connection was not found");
   expect((row.metadata as { websiteId: string }).websiteId).toBe(websiteId);
   expect(row.credentialsSealed).toBeNull(); // nothing secret is stored for Crisp
-  await popup.close();
 
-  // The ticket is single-use.
-  await page.goto(ticketUrl.replace(BASE, ""));
-  await expect(page.getByRole("heading", { name: "This link has expired" })).toBeVisible();
-
-  // A different workspace cannot link the same Crisp website.
+  // A different workspace cannot take the same Crisp website, and the used code is gone.
   const ctx = await browser.newContext();
   const other = await ctx.newPage();
   await signUpWithWorkspace(other, newUser("Other"), `Other ${Date.now()}`);
-  await other.goto(linkPage);
-  const [popup2] = await Promise.all([
-    other.waitForEvent("popup"),
-    other.getByRole("button", { name: "Continue in TriageFox" }).click(),
-  ]);
-  await popup2.getByRole("button", { name: /^Link to/ }).click();
-  await expect(popup2).toHaveURL(/error=crisp_taken/);
-  await expect(popup2.getByText("already linked to another workspace")).toBeVisible();
+  await other.goto("/app/connections");
+  await other.getByRole("button", { name: "Connect Crisp" }).click();
+  const otherCode = (await other.getByTestId("crisp-link-code").textContent()) ?? "";
+  // (The page now shows "Connected"; the form only appears for unlinked websites.)
+  const res = await crispTab.request.post(`${BASE}/crisp/link/connect`, {
+    form: { website_id: websiteId, token, code: otherCode },
+    maxRedirects: 0,
+  });
+  expect(res.headers().location).toContain("result=taken");
+  const reuse = await crispTab.request.post(`${BASE}/crisp/link/connect`, {
+    form: { website_id: websiteId, token, code },
+    maxRedirects: 0,
+  });
+  expect(reuse.headers().location).toContain("result=bad_code");
   await ctx.close();
+  await crispTab.context().close();
 
   // Health check: the plugin is still installed, so the link stays active.
   await page.goto("/app/connections");

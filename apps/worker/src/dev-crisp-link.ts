@@ -1,10 +1,10 @@
 /**
- * Development only: links a Crisp website without the in-Crisp widget.
+ * Development only: opens our Crisp settings page without Crisp.
  *
- * Crisp only shows a plugin's widget once the plugin is activated, and activation needs a production
- * token (Crisp's review). Until then this does what the widget would do: it asks Crisp, with the
- * development token, for the website's plugin token and prints the exact page address Crisp would open.
- * Opening it runs the normal flow (token check → "Continue in TriageFox" → confirm the workspace).
+ * Crisp only shows a plugin's pages once the plugin is activated, and activation needs a production
+ * token (Crisp's review). Until then this does what Crisp would do: it asks Crisp, with the development
+ * token, for the website's plugin token and prints the exact settings page address Crisp would open.
+ * Opening it shows the same page: "Connected", or the connection code form (ADR 0019).
  *
  *   pnpm --filter @triagefox/worker dev:crisp-link [websiteId]   (default: CRISP_WEBSITE_ID from .env)
  *
@@ -43,5 +43,5 @@ url.searchParams.set("website_id", websiteId);
 url.searchParams.set("token", token);
 url.searchParams.set("locale", "en");
 console.log(`Crisp website: ${name ?? websiteId}`);
-console.log("Open this address in the browser where you are signed in to TriageFox:\n");
+console.log("Open this address (any browser; it needs no TriageFox sign-in):\n");
 console.log(url.toString());

@@ -2,14 +2,17 @@
 
 Why Crisp first: [decisions/0006](../decisions/0006-crisp-as-mvp-source.md).
 
-## How connecting works (as built in Phase 2)
+## How connecting works (ADR 0019, replaces the Phase 2 "Continue in TriageFox" flow)
 
-1. The user opens our plugin inside Crisp. Crisp shows our page `/crisp/link` in an **iframe widget** and appends `website_id`, `token` (a per-website secret) and `locale`.
-2. The page asks the worker (`crisp.verifyWebsite`) to compare that token with the one from Crisp's API (`GET /v1/plugins/subscription/{website_id}/{plugin_uuid}/settings`, constant-time compare). Forged or unknown tokens show "Open this page from inside your Crisp inbox". The route is rate limited per IP.
-3. A cross-site iframe has no session cookie, so linking continues in a normal tab: *Continue in TriageFox* posts to `/api/crisp/link-ticket`, which **re-verifies** the token (hidden form fields are never trusted) and stores a **single-use ticket** (random 256-bit value, only its hash stored, 15 minute expiry) in `crisp_link_tickets`.
-4. `/app/connections/crisp/link?ticket=…` requires a signed-in **owner/admin**, shows which website will be linked to which workspace, and on confirmation consumes the ticket and inserts the connection **in one transaction**. A website already linked elsewhere is refused by a database unique index (`connections_crisp_website_unique`).
-5. Only `{ websiteId, websiteName }` is stored; nothing secret. `connection.check` marks the link `revoked` when Crisp reports no subscription (plugin uninstalled).
-6. `/crisp/link` is the only page allowed to be framed (CSP `frame-ancestors https://app.crisp.chat https://beta.app.crisp.chat https://marketplace.crisp.chat`: the inbox, the beta inbox Crisp's reviewers use, and the Marketplace); every other page is `frame-ancestors 'none'`.
+1. In TriageFox, an owner/admin chooses **Connect Crisp** and gets a one-time code `TF-XXXX-XXXX` (single use, 30 minutes; only its hash is stored in `crisp_link_codes`).
+2. They install the TriageFox plugin in Crisp. Crisp opens our **settings page** `/crisp/link` (the plugin's settings form URL, also used as the inbox widget) in a sandboxed iframe and appends `website_id`, `token` (a per-website secret) and `locale`.
+3. The page asks the worker (`crisp.verifyWebsite`) to compare that token with the one from Crisp's API (`GET /v1/plugins/subscription/{website_id}/{plugin_uuid}/settings`, constant-time compare). Forged or unknown tokens show "Open this page from inside your Crisp inbox". Rate limited per IP.
+4. A linked website shows "Connected". Otherwise the page shows a **Connection code** box that posts, in the same frame, to `/crisp/link/connect`. The worker (`crisp.linkWithCode`) re-checks the token, looks the code up through the `SECURITY DEFINER` function `crisp_link_code_lookup` (ids and workspace name only), claims it and links the website **in one transaction**, with an audit entry for the person who made the code. The page answers in place.
+5. The TriageFox page polls `/api/connections/crisp/claim` and moves on once the code is used.
+6. A website already linked to another workspace is refused by the unique index `connections_crisp_website_unique` (the code stays usable). A reinstall on the workspace's own website reactivates the existing connection and keeps its automation.
+7. Only `{ websiteId, websiteName }` is stored; nothing secret. `connection.check` marks the link `revoked` when Crisp reports no subscription (plugin uninstalled).
+8. Nothing opens a new tab or window: a tab opened from Crisp's sandboxed iframe inherits the sandbox, and Chrome then blocks our pages (`ERR_BLOCKED_BY_RESPONSE`, because of `Cross-Origin-Opener-Policy`), and it would have no cookies anyway.
+9. `/crisp/link` and `/crisp/link/connect` are the only framable paths (CSP `frame-ancestors https://app.crisp.chat https://beta.app.crisp.chat https://marketplace.crisp.chat`: the inbox, the beta inbox Crisp's reviewers use, and the Marketplace); every other page is `frame-ancestors 'none'`.
 
 Findings: the development token can read the subscription *settings* route (including the per-website token) for trusted websites; the *details* route returns `subscription_not_found` for them. The identity question from Phase 0 is answered by the iframe `token`.
 

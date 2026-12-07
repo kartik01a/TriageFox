@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { CrispConnect } from "@/components/app/crisp-connect";
 import { StatusBadge } from "@/components/status-badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -22,8 +23,6 @@ const ERRORS: Record<string, string> = {
   linear_state: "That Linear connection attempt expired or was invalid. Please try again.",
   linear_failed:
     "We couldn't finish connecting Linear. Connecting needs a Linear workspace admin; please try again or ask an admin.",
-  crisp_ticket: "That link expired. Open the TriageFox plugin in Crisp and continue again.",
-  crisp_taken: "That Crisp website is already linked to another workspace.",
   forbidden: "Only workspace owners and admins can connect tools.",
   inbox_limit:
     "Your plan's connected inboxes are all in use. Upgrade on the Billing page to connect another.",
@@ -69,7 +68,7 @@ export default async function ConnectionsPage({
       name: "Crisp",
       role: "Where customers chat",
       blurb:
-        "Install the TriageFox plugin on your Crisp website, open it in your Crisp inbox and choose “Continue in TriageFox”.",
+        "Get a one-time code here, then paste it into the TriageFox plugin's settings when you install it in Crisp.",
       connectHref: null as string | null,
       enabled: true,
     },
@@ -164,6 +163,11 @@ export default async function ConnectionsPage({
                   </a>
                 )}
               </div>
+              {canManage && p.key === "crisp" && (
+                <CrispConnect
+                  cta={mine.length ? "Connect another Crisp website" : "Connect Crisp"}
+                />
+              )}
               {!p.enabled && (
                 <p className="text-sm text-muted-foreground">
                   Not configured on this server. See the setup guide.

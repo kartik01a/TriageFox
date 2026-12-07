@@ -30,7 +30,10 @@ export function proxy(request: NextRequest) {
     : { script: "", connect: "", img: "" };
 
   // Only the Crisp link page is shown inside Crisp's inbox (iframe widget); nothing else may be framed.
-  const framable = request.nextUrl.pathname === "/crisp/link";
+  // The settings page Crisp frames, and its code form's answer (a redirect back to it).
+  const framable =
+    request.nextUrl.pathname === "/crisp/link" ||
+    request.nextUrl.pathname === "/crisp/link/connect";
   const csp = [
     "default-src 'self'",
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic' ${crisp.script}${ga.script}${isDev ? " 'unsafe-eval'" : ""}`,

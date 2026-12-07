@@ -16,6 +16,14 @@ export interface ReconcileTarget extends CrispRoute {
  * the runtime role cannot read across workspaces, so this goes through narrow database functions that
  * return identifiers only (migration 0005).
  */
+/** Whether a Crisp website is linked to any workspace (yes/no only; for the in-Crisp widget). */
+export async function isCrispWebsiteLinked(db: Db, websiteId: string): Promise<boolean> {
+  const rows = await db.execute<{ linked: boolean }>(
+    sql`select crisp_website_linked(${websiteId}) as linked`,
+  );
+  return rows[0]?.linked === true;
+}
+
 export async function findCrispRoutes(db: Db, websiteId: string): Promise<CrispRoute[]> {
   const rows = await db.execute<{
     org_id: string;

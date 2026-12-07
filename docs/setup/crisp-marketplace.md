@@ -25,7 +25,7 @@ Self-hosters do not need this page: a private plugin with a development token is
 >
 > TriageFox is open source (AGPL-3.0). Use the hosted version at triagefox.com, with a free trial, or run it on your own server.
 >
-> How to start: install the plugin, open TriageFox from your Crisp inbox, choose "Continue in TriageFox", then connect Jira or Trello.
+> How to start: in TriageFox choose Connect Crisp to get a one-time code, install the plugin and paste the code into its settings, then connect Jira, Trello or Linear.
 
 **Category:** Productivity (or Developer tools / Integrations, whichever Crisp offers)
 
@@ -50,7 +50,7 @@ Self-hosters do not need this page: a private plugin with a development token is
 2. The same kind of ticket in Jira (priority field, labels, formatted description).
 3. The Activity page, showing a ticket created, an update, a duplicate and a "no ticket" decision with its reason.
 4. The Automation settings page (destinations, the "include customer names" and "include conversation link" switches with the preview).
-5. The page Crisp opens inside the plugin (`/crisp/link`, "Continue in TriageFox"). Inside Crisp it only appears once the plugin is approved, so take this one in the browser.
+5. The settings page Crisp opens inside the plugin (`/crisp/link`, with the Connection code box). Inside Crisp it only appears once the plugin is approved, so take this one in the browser.
 
 ## 2. Plugin settings
 

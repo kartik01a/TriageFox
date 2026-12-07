@@ -1,4 +1,4 @@
-import { timingSafeEqual } from "node:crypto";
+import { createHash, timingSafeEqual } from "node:crypto";
 import { type FetchLike, ProviderError, requestJson } from "./http";
 import type { ChatConversation, ChatMessage } from "./source";
 import { CRISP_FILE_HOSTS } from "./ssrf";
@@ -134,6 +134,30 @@ export class CrispPluginClient {
     }
   }
 }
+
+// ---- Link codes ---------------------------------------------------------------------------------
+// The customer gets a one-time code in TriageFox and types it into our settings page, which Crisp
+// shows while the plugin is installed (ADR 0019). Only the code's hash is stored.
+
+const CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+
+/** A fresh code, shown as `TF-XXXX-XXXX` (about 40 bits; valid briefly and once). */
+export function generateCrispLinkCode(random: (n: number) => Uint8Array): string {
+  const bytes = random(8);
+  const chars = Array.from(bytes, (b) => CODE_ALPHABET[b % CODE_ALPHABET.length]).join("");
+  return `TF-${chars.slice(0, 4)}-${chars.slice(4)}`;
+}
+
+/** The 8 code characters, however the customer typed or pasted them; null if it isn't a code. */
+export function normalizeCrispLinkCode(raw: unknown): string | null {
+  if (typeof raw !== "string") return null;
+  let s = raw.toUpperCase().replace(/[^A-Z0-9]/g, "");
+  if (s.length === 10 && s.startsWith("TF")) s = s.slice(2);
+  return s.length === 8 && [...s].every((c) => CODE_ALPHABET.includes(c)) ? s : null;
+}
+
+export const hashCrispLinkCode = (normalized: string) =>
+  createHash("sha256").update(`crisp-link|${normalized}`).digest("hex");
 
 // ---- Conversations ------------------------------------------------------------------------------
 // Fetched on demand and held in memory only: transcripts are never stored (docs/security.md §4).

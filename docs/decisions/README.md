@@ -22,6 +22,7 @@ One file per significant decision: `NNNN-short-name.md`. Don't edit an accepted 
 | [0016](0016-linear-destination.md) | Linear: connected as the TriageFox app, P1 maps to Low, new issues go to Triage | Accepted |
 | [0017](0017-website-analytics.md) | Google Analytics on the public website only, after consent | Accepted |
 | [0018](0018-chatwoot-source.md) | Chatwoot: token connection, web-held hook secret, v4.11+, one account = one inbox | Accepted |
+| [0019](0019-crisp-link-code.md) | Crisp: link a website at install with a one-time code | Accepted |
 
 ## Template
 

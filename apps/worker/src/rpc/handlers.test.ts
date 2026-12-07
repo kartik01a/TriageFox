@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { hashCrispLinkCode, normalizeCrispLinkCode } from "@triagefox/connectors";
 import {
   decryptHookSecret,
   generateHookSecretsKey,
@@ -117,7 +118,11 @@ beforeAll(async () => {
   };
 });
 afterAll(async () => {
-  for (const org of [orgA, orgB]) await withOrg(db, org, (tx) => tx.delete(schema.connections));
+  for (const org of [orgA, orgB]) {
+    await withOrg(db, org, (tx) => tx.delete(schema.connections));
+    await withOrg(db, org, (tx) => tx.delete(schema.crispLinkCodes));
+  }
+  await db.$client.unsafe("delete from organization where id in ($1, $2)", [orgA, orgB]);
   await db.$client.end();
   redis.disconnect();
 });
@@ -570,6 +575,84 @@ describe("chatwoot", () => {
     expect(out.revoked).toBe(true);
     expect(calls).toContain("DELETE /api/v1/accounts/7/webhooks/55");
     expect(await getConn(orgA, id)).toBeUndefined();
+  });
+});
+
+describe("crisp link codes (ADR 0019)", () => {
+  // Crisp answers: the website's token is "site-token"; its name is "Acme Site".
+  const crispApi: Routes = (url) => {
+    if (url.pathname.endsWith("/settings")) return { body: { data: { token: "site-token" } } };
+    if (url.pathname.startsWith("/v1/website/")) return { body: { data: { name: "Acme Site" } } };
+    return undefined;
+  };
+  const site = () => randomUUID();
+  async function codeFor(orgId: string, raw: string, opts: { expired?: boolean } = {}) {
+    await db.$client.unsafe(
+      "insert into organization (id, name, slug, created_at) values ($1, $2, $1, now()) on conflict do nothing",
+      [orgId, `Workspace ${orgId.slice(0, 5)}`],
+    );
+    await withOrg(db, orgId, (tx) =>
+      tx.insert(schema.crispLinkCodes).values({
+        orgId,
+        codeHash: hashCrispLinkCode(normalizeCrispLinkCode(raw) ?? ""),
+        expiresAt: new Date(Date.now() + (opts.expired ? -1000 : 600_000)),
+      }),
+    );
+  }
+  const link = (websiteId: string, code: string, token = "site-token") =>
+    makeHandlers(fakeFetch(crispApi).fn)["crisp.linkWithCode"]({ websiteId, token, code });
+  const crispConns = (orgId: string) =>
+    withOrg(db, orgId, (tx) =>
+      tx.select().from(schema.connections).where(eq(schema.connections.provider, "crisp")),
+    );
+
+  it("links the website to the workspace that made the code, once", async () => {
+    const websiteId = site();
+    await codeFor(orgA, "TF-AAAA-BBB2");
+    expect(await link(websiteId, "tf-aaaa-bbb2")).toEqual({
+      status: "linked",
+      websiteName: "Acme Site",
+      workspaceName: `Workspace ${orgA.slice(0, 5)}`,
+    });
+    const mine = (await crispConns(orgA)).filter((c) => c.metadata.websiteId === websiteId);
+    expect(mine).toHaveLength(1);
+    expect(mine[0]?.status).toBe("active");
+    // Used up: a second website cannot reuse it.
+    expect((await link(site(), "TF-AAAA-BBB2")).status).toBe("bad_code");
+  });
+
+  it("needs Crisp's token for that website and a live code", async () => {
+    await codeFor(orgA, "TF-CCCC-DDD2");
+    expect((await link(site(), "TF-CCCC-DDD2", "forged-token")).status).toBe("invalid");
+    expect((await link(site(), "TF-ZZZZ-ZZZ2")).status).toBe("bad_code");
+    expect((await link(site(), "not a code")).status).toBe("bad_code");
+    await codeFor(orgA, "TF-EEEE-FFF2", { expired: true });
+    expect((await link(site(), "TF-EEEE-FFF2")).status).toBe("bad_code");
+  });
+
+  it("refuses a website another workspace has, and keeps the code for another try", async () => {
+    const websiteId = site();
+    await codeFor(orgA, "TF-GGGG-HHH2");
+    expect((await link(websiteId, "TF-GGGG-HHH2")).status).toBe("linked");
+    await codeFor(orgB, "TF-JJJJ-KKK2");
+    expect((await link(websiteId, "TF-JJJJ-KKK2")).status).toBe("taken");
+    expect((await link(site(), "TF-JJJJ-KKK2")).status).toBe("linked");
+  });
+
+  it("a reinstall reactivates the workspace's existing link instead of adding another", async () => {
+    const websiteId = site();
+    const id = await insertConnection(orgA, "crisp", null, {
+      status: "revoked",
+      authType: "plugin_install",
+      metadata: { websiteId },
+    });
+    await codeFor(orgA, "TF-MMMM-NNN2");
+    expect((await link(websiteId, "TF-MMMM-NNN2")).status).toBe("linked");
+    const row = await getConn(orgA, id);
+    expect(row?.status).toBe("active");
+    expect((await crispConns(orgA)).filter((c) => c.metadata.websiteId === websiteId)).toHaveLength(
+      1,
+    );
   });
 });
 

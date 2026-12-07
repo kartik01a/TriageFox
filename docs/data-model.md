@@ -73,7 +73,8 @@ Seed data inserts the launch plans and settings, so a fresh install works immedi
 |---|---|
 | `connections` | id (uuid), org_id, provider (`crisp` \| `trello` \| `jira` \| `linear`, check constraint; `linear` from migration 0014), auth_type (`plugin_install` \| `oauth` \| `token`), **credentials_sealed** (text, sealed box `v1:…`, null for Crisp; write-only for the web app), metadata jsonb, status (`pending` \| `active` \| `error` \| `revoked`, check constraint), status_detail, last_verified_at, created_by, created_at, updated_at. **RLS on org_id.** |
 | `ai_settings` | org_id (PK), provider, key_sealed, key_hint (`sk-…1234`), key_verified_at, updated_by, updated_at. **RLS.** No model fields. |
-| `crisp_link_tickets` | id, ticket_hash (UNIQUE, sha256), website_id, website_name, expires_at (15 min), used_at, created_at. Not tenant data (no workspace yet); only accessed by server code. |
+| `crisp_link_tickets` | Retired by ADR 0019 (kept, unused): the old "Continue in TriageFox" tickets. |
+| `crisp_link_codes` | id, org_id, code_hash (UNIQUE, sha256), created_by, expires_at (30 min), used_at, website_id, created_at. One-time codes for linking a Crisp website at install (ADR 0019). RLS; the settings page inside Crisp finds a code's workspace only through `crisp_link_code_lookup` (SECURITY DEFINER, ids and workspace name). |
 
 Sealed credential shapes (opened only by the worker, binding = org id + connection id + `connection.credentials`): Trello `{ token }`; Jira pending `{ code }`, active `{ accessToken, refreshToken, expiresAt }`; Crisp none. The OpenAI key is sealed with binding org id + org id + `ai.key`.
 

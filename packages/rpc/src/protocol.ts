@@ -116,6 +116,19 @@ export const rpcMethods = {
     input: z.object({ websiteId: z.string().min(1), token: z.string().min(1).max(200) }),
     output: z.object({ valid: z.boolean(), websiteName: z.string().optional() }),
   },
+  "crisp.linkWithCode": {
+    // From our settings page inside Crisp: link this website to the workspace that made the code.
+    input: z.object({
+      websiteId: z.string().min(1),
+      token: z.string().min(1).max(200),
+      code: z.string().min(1).max(40),
+    }),
+    output: z.object({
+      status: z.enum(["linked", "taken", "bad_code", "invalid"]),
+      websiteName: z.string().optional(),
+      workspaceName: z.string().optional(),
+    }),
+  },
   "connection.check": {
     input: z.object(orgConn),
     output: z.object({

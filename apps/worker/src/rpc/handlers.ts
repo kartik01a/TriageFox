@@ -29,6 +29,7 @@ import {
   updateConnection,
   withLock,
 } from "./context";
+import { linkCrispWithCode } from "./crisp-link";
 import { dryRun } from "./dry-run";
 
 type Connection = Awaited<ReturnType<typeof loadConnection>>;
@@ -373,6 +374,14 @@ export function createHandlers(ctx: Ctx): RpcHandlers {
     },
 
     // ---- Crisp ---------------------------------------------------------------------------
+    async "crisp.linkWithCode"(input) {
+      try {
+        return await linkCrispWithCode(ctx, crispPlugin(ctx), input);
+      } catch (err) {
+        return failWith(ctx, null, "Crisp", err);
+      }
+    },
+
     async "crisp.verifyWebsite"({ websiteId, token }) {
       const crisp = crispPlugin(ctx);
       try {
