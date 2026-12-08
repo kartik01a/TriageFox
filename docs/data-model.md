@@ -71,15 +71,16 @@ Seed data inserts the launch plans and settings, so a fresh install works immedi
 ### Connections (built in Phase 2)
 | Table | Key columns |
 |---|---|
-| `connections` | id (uuid), org_id, provider (`crisp` \| `trello` \| `jira` \| `linear`, check constraint; `linear` from migration 0014), auth_type (`plugin_install` \| `oauth` \| `token`), **credentials_sealed** (text, sealed box `v1:…`, null for Crisp; write-only for the web app), metadata jsonb, status (`pending` \| `active` \| `error` \| `revoked`, check constraint), status_detail, last_verified_at, created_by, created_at, updated_at. **RLS on org_id.** |
+| `connections` | id (uuid), org_id, provider (`crisp` \| `trello` \| `jira` \| `linear` \| `chatwoot`, check constraint; `linear` from migration 0014, `chatwoot` from 0015), auth_type (`plugin_install` \| `oauth` \| `token`), **credentials_sealed** (text, sealed box `v1:…`, null for Crisp; write-only for the web app), metadata jsonb, status (`pending` \| `active` \| `error` \| `revoked`, check constraint), status_detail, last_verified_at, created_by, created_at, updated_at. **RLS on org_id.** |
 | `ai_settings` | org_id (PK), provider, key_sealed, key_hint (`sk-…1234`), key_verified_at, updated_by, updated_at. **RLS.** No model fields. |
 | `crisp_link_tickets` | Retired by ADR 0019 (kept, unused): the old "Continue in TriageFox" tickets. |
 | `crisp_link_codes` | id, org_id, code_hash (UNIQUE, sha256), created_by, expires_at (30 min), used_at, website_id, created_at. One-time codes for linking a Crisp website at install (ADR 0019). RLS; the settings page inside Crisp finds a code's workspace only through `crisp_link_code_lookup` (SECURITY DEFINER, ids and workspace name). |
 
-Sealed credential shapes (opened only by the worker, binding = org id + connection id + `connection.credentials`): Trello `{ token }`; Jira pending `{ code }`, active `{ accessToken, refreshToken, expiresAt }`; Crisp none. The OpenAI key is sealed with binding org id + org id + `ai.key`.
+Sealed credential shapes (opened only by the worker, binding = org id + connection id + `connection.credentials`): Trello `{ token }`; Jira pending `{ code }`, active `{ accessToken, refreshToken, expiresAt }`; Chatwoot the access token; Crisp none. The OpenAI key is sealed with binding org id + org id + `ai.key`.
 
 `metadata` by provider:
 - Crisp: `{ websiteId, websiteName }`. **Unique index** `connections_crisp_website_unique` on `metadata->>'websiteId'` where provider = crisp: a website links to one workspace across all workspaces.
+- Chatwoot: `{ baseUrl, accountId, accountName, webhookId, hookSecret, inboxIds }`. `hookSecret` is AES-256-GCM under `HOOK_SECRETS_KEY` (prefix `h1:`, bound to org + connection), `inboxIds` null = all inboxes. **Unique index** `connections_chatwoot_account_unique` on (`baseUrl`, `accountId`): one Chatwoot account links to one workspace.
 - Trello: `{ memberId, username, fullName, defaults?: { boardId, boardName, listId, listName } }`
 - Jira: `{ sites: [{id,name,url}], cloudId, siteName, siteUrl, defaults?: { cloudId, projectKey, projectName, issueTypeMap, priorityMap, setupOk } }`
 

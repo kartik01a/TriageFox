@@ -79,6 +79,11 @@ test("the legal, security and guide pages exist, name the operator and link to e
   await page.getByRole("main").getByRole("link", { name: "Crisp to Trello" }).click();
   await expect(page).toHaveURL(/crisp-to-trello/);
 
+  await page.goto("/integrations/chatwoot-to-linear");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Chatwoot to Linear");
+  await expect(page.getByRole("main")).toContainText("Customers write to you in Chatwoot");
+  await expect(page.getByRole("main")).toContainText(/access tokens only on its paid plans/);
+
   // The footer carries the legal links on every public page.
   await expect(page.getByRole("link", { name: "Privacy" }).first()).toBeVisible();
   await expect(page.getByRole("link", { name: "Terms" }).first()).toBeVisible();
@@ -92,7 +97,12 @@ test("search engines get a sitemap and a robots file that keeps the product page
   expect(robots).toContain("Disallow: /admin");
   expect(robots).toContain("Sitemap:");
   const sitemap = await (await request.get("/sitemap.xml")).text();
-  for (const p of ["/pricing", "/legal/privacy", "/integrations/crisp-to-trello"])
+  for (const p of [
+    "/pricing",
+    "/legal/privacy",
+    "/integrations/crisp-to-trello",
+    "/integrations/chatwoot-to-jira",
+  ])
     expect(sitemap).toContain(p);
   expect(sitemap).not.toContain("/app");
   expect((await request.get("/icon.svg")).status()).toBe(200);

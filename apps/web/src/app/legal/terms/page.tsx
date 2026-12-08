@@ -31,10 +31,10 @@ export default async function TermsPage() {
 
       <h2>2. The service</h2>
       <p>
-        TriageFox reads conversations from your Crisp inbox, uses AI to decide whether they need a
-        ticket, and creates and updates tickets in your Jira Cloud, Trello or Linear. Features,
-        limits and prices can change; we will not reduce what you have paid for during a billing
-        period.
+        TriageFox reads conversations from your Crisp or Chatwoot inbox, uses AI to decide whether
+        they need a ticket, and creates and updates tickets in your Jira Cloud, Trello or Linear.
+        Features, limits and prices can change; we will not reduce what you have paid for during a
+        billing period.
       </p>
 
       <h2>3. Your account</h2>
@@ -56,9 +56,9 @@ export default async function TermsPage() {
           You own your data. You give us the right to process it only to provide the service to you.
         </li>
         <li>
-          You confirm you have the right to connect your Crisp, Jira, Trello and Linear accounts,
-          and to have your customers' conversations analysed by AI as described in the privacy
-          policy, including telling your customers where the law requires it.
+          You confirm you have the right to connect your Crisp, Chatwoot, Jira, Trello and Linear
+          accounts, and to have your customers' conversations analysed by AI as described in the
+          privacy policy, including telling your customers where the law requires it.
         </li>
         <li>You must not connect conversations you are not allowed to process.</li>
       </ul>

@@ -102,6 +102,10 @@ export default async function PricingPage({
             Greetings and chats with no customer message are free.
           </p>
           <p>
+            <strong>What is a connected inbox?</strong> One Crisp website, or one Chatwoot account
+            (you choose which of its inboxes TriageFox watches).
+          </p>
+          <p>
             <strong>What happens at my limit?</strong> We warn you at 80%. At 100%, new
             conversations are not turned into tickets until next month, or until you upgrade or add
             your own OpenAI key. You are never charged extra.

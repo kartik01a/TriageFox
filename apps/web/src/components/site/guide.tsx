@@ -6,6 +6,7 @@ export interface GuideProps {
   slug: string;
   title: string;
   description: string;
+  source: "Crisp" | "Chatwoot";
   tool: "Jira" | "Trello" | "Linear";
   mapping: [string, string][];
   setup: string[];
@@ -13,13 +14,23 @@ export interface GuideProps {
 }
 
 /** One search-friendly guide page: what the connection does, how the ticket is built, and how to set it up. */
-const OTHERS = [
-  { slug: "crisp-to-jira", label: "Crisp to Jira" },
-  { slug: "crisp-to-trello", label: "Crisp to Trello" },
-  { slug: "crisp-to-linear", label: "Crisp to Linear" },
-];
+const OTHERS = (["Crisp", "Chatwoot"] as const).flatMap((source) =>
+  (["Jira", "Trello", "Linear"] as const).map((tool) => ({
+    slug: `${source}-to-${tool}`.toLowerCase(),
+    label: `${source} to ${tool}`,
+  })),
+);
 
-export async function Guide({ slug, title, description, tool, mapping, setup, faq }: GuideProps) {
+export async function Guide({
+  slug,
+  title,
+  description,
+  source,
+  tool,
+  mapping,
+  setup,
+  faq,
+}: GuideProps) {
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "FAQPage",
@@ -38,8 +49,8 @@ export async function Guide({ slug, title, description, tool, mapping, setup, fa
       />
       <h2>What happens</h2>
       <p>
-        Customers write to you in Crisp. TriageFox reads each conversation once it goes quiet (or is
-        resolved), decides with AI whether it needs a code change, and creates a {tool}{" "}
+        Customers write to you in {source}. TriageFox reads each conversation once it goes quiet (or
+        is resolved), decides with AI whether it needs a code change, and creates a {tool}{" "}
         {tool === "Trello" ? "card" : "issue"} for real bugs and feature requests. Questions,
         billing chats and greetings get no ticket, and the activity log says why. When the customer
         adds detail, the same {tool === "Trello" ? "card" : "issue"} gets a comment. When another
@@ -84,7 +95,7 @@ export async function Guide({ slug, title, description, tool, mapping, setup, fa
         Looking for another tool?{" "}
         {OTHERS.filter((o) => o.slug !== slug).map((o, i) => (
           <span key={o.slug}>
-            {i > 0 && " or "}
+            {i > 0 && (i === OTHERS.length - 2 ? " or " : ", ")}
             <Link href={`/integrations/${o.slug}`}>{o.label}</Link>
           </span>
         ))}

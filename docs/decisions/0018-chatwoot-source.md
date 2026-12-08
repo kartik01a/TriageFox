@@ -8,7 +8,7 @@ Chatwoot is the second source after Crisp ([plan](../plans/2026-12-06-chatwoot-s
 
 ## Decision
 - **Connection by access token**, recommending a dedicated "TriageFox" agent user in Chatwoot. The token is sealed on arrival and opened only by the worker. TriageFox creates and deletes its own webhook through the API.
-- **Hook secret encrypted with `HOOK_SECRETS_KEY`**, a key only the web app holds and uses for nothing else, so the webhook route can verify signatures without the worker's private key. Accepted because a hook is only a signal: the conversation is always re-read with the sealed token.
+- **Hook secret encrypted with `HOOK_SECRETS_KEY`**, a key held by the web app (to verify hooks) and the worker (to store the secret at connect) and used for nothing else, so the webhook route can verify signatures without the worker's private key. Accepted because a hook is only a signal: the conversation is always re-read with the sealed token.
 - **Chatwoot v4.11 or newer** (signed webhooks). Unsigned hooks are refused.
 - **One Chatwoot account = one connected inbox** for plan limits; the customer chooses which Chatwoot inboxes to watch (default all).
 
@@ -21,4 +21,5 @@ Chatwoot is the second source after Crisp ([plan](../plans/2026-12-06-chatwoot-s
 ## Consequences
 - A new web-only env var `HOOK_SECRETS_KEY` (in `setup.sh`, `keys:generate`, the env examples and compose).
 - On paid Chatwoot Cloud plans the recommended user takes a seat; the setup guide says so.
+- Chatwoot Cloud gives access tokens only on paid plans (found in the live test, 2026-12-09), so free Cloud accounts cannot connect. Self-hosted Chatwoot has tokens on every install. The public guides and the connect page say so.
 - Customer-supplied Chatwoot addresses go through the SSRF guard; self-host may allow private addresses.

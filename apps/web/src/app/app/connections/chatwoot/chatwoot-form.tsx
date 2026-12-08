@@ -13,7 +13,7 @@ export function ChatwootForm({
   selfhost: boolean;
 }) {
   const router = useRouter();
-  const [baseUrl, setBaseUrl] = useState(reconnect?.baseUrl ?? "https://app.chatwoot.com");
+  const [baseUrl, setBaseUrl] = useState(reconnect?.baseUrl ?? "");
   const [accountId, setAccountId] = useState(reconnect?.accountId ?? "");
   const [accessToken, setAccessToken] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -61,12 +61,12 @@ export function ChatwootForm({
           value={baseUrl}
           readOnly={!!reconnect}
           onChange={(e) => setBaseUrl(e.target.value)}
-          placeholder="https://app.chatwoot.com"
+          placeholder="https://chat.example.com"
         />
         <p className="mt-1 text-xs text-muted-foreground">
           {selfhost
             ? "Your Chatwoot's address. A Chatwoot on your own network needs CHATWOOT_ALLOW_PRIVATE=true on this server."
-            : "Chatwoot Cloud is https://app.chatwoot.com. A self-hosted Chatwoot must be reachable from the internet over https."}
+            : "The address you open Chatwoot at. Chatwoot Cloud is https://app.chatwoot.com. A self-hosted Chatwoot must be reachable from the internet over https."}
         </p>
       </div>
       <div>

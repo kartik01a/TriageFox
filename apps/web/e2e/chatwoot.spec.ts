@@ -56,6 +56,9 @@ test("Chatwoot is listed and its connect page explains what to prepare", async (
   await expect(page).toHaveURL(/\/app\/connections\/chatwoot$/);
   await expect(page.getByText(/Administrator/).first()).toBeVisible();
   await expect(page.getByLabel("Access token")).toHaveAttribute("type", "password");
+  // Not pre-filled: a self-hosted user who skims the form must not send their token to Chatwoot Cloud.
+  await expect(page.getByLabel("Chatwoot address")).toHaveValue("");
+  await expect(page.getByText(/access tokens need a paid plan/)).toBeVisible();
 });
 
 test("the form refuses bad input, and hosted refuses a Chatwoot on a private address", async () => {

@@ -25,7 +25,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "TriageFox: customer chats in, perfect tickets out",
     description:
-      "Open-source AI that turns Crisp conversations into Jira, Trello and Linear tickets, with priority, steps to reproduce and screenshots.",
+      "Open-source AI that turns Crisp and Chatwoot conversations into Jira, Trello and Linear tickets, with priority, steps to reproduce and screenshots.",
     type: "website",
   },
 };
@@ -66,8 +66,8 @@ const features: { title: string; body: string; visual: VisualKind }[] = [
 const steps = [
   {
     n: 1,
-    title: "Connect Crisp",
-    body: "Install the TriageFox plugin on your Crisp website and link it to your workspace.",
+    title: "Connect Crisp or Chatwoot",
+    body: "Install the TriageFox plugin on your Crisp website, or connect your Chatwoot account with an access token.",
   },
   {
     n: 2,
@@ -131,15 +131,15 @@ export default async function Home() {
         <section className="mx-auto max-w-6xl px-4 pt-16 pb-12 sm:px-6 sm:pt-24">
           <div className="mx-auto max-w-3xl text-center">
             <p className="mb-4 inline-block rounded-full border border-border bg-card px-3 py-1 text-xs font-medium text-muted-foreground">
-              Open source · Crisp → Jira, Trello &amp; Linear
+              Open source · Crisp &amp; Chatwoot → Jira, Trello &amp; Linear
             </p>
             <h1 className="text-4xl font-bold tracking-tight text-balance sm:text-6xl">
               Customer chats in. <span className="text-primary">Perfect tickets out.</span>
             </h1>
             <p className="mx-auto mt-5 max-w-2xl text-lg text-pretty text-muted-foreground">
-              TriageFox reads your Crisp conversations and creates Jira, Trello and Linear tickets
-              for real bugs and feature requests, with priority, steps to reproduce and screenshots
-              attached.
+              TriageFox reads your Crisp or Chatwoot conversations and creates Jira, Trello and
+              Linear tickets for real bugs and feature requests, with priority, steps to reproduce
+              and screenshots attached.
             </p>
             <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
               <Link href="/signup" className={buttonVariants({ size: "lg" })}>
@@ -168,13 +168,13 @@ export default async function Home() {
         <section className="border-y border-border bg-muted/30" aria-label="Works with">
           <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-center gap-x-8 gap-y-3 px-4 py-6 text-sm sm:px-6">
             <span className="text-muted-foreground">Works with</span>
-            {["Crisp", "Jira Cloud", "Trello", "Linear"].map((n) => (
+            {["Crisp", "Chatwoot", "Jira Cloud", "Trello", "Linear"].map((n) => (
               <span key={n} className="font-semibold">
                 {n}
               </span>
             ))}
             <span className="text-muted-foreground">Coming soon:</span>
-            {["Chatwoot", "GitHub Issues", "tawk.to"].map((n) => (
+            {["GitHub Issues", "tawk.to"].map((n) => (
               <span key={n} className="text-muted-foreground italic">
                 {n}
               </span>
@@ -388,8 +388,8 @@ export default async function Home() {
               Stop copy-pasting bugs.
             </h2>
             <p className="max-w-lg text-muted-foreground">
-              Connect Crisp and your tracker, try it on your last 10 chats, and switch it on when
-              you're happy.
+              Connect your chat tool and your tracker, try it on your last 10 chats, and switch it
+              on when you're happy.
             </p>
             <Link href="/signup" className={buttonVariants({ size: "lg" })}>
               Start free trial <ArrowRight className="size-4" aria-hidden="true" />

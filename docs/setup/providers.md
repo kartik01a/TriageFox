@@ -35,6 +35,12 @@ Running your own copy? The whole install is in [../self-hosting.md](../self-host
 5. **Hooks**: set the **Development Web Hook** URL to `<public URL>/api/webhooks/crisp` (locally your ngrok static domain; change any older `/crisp` URL) and put the signing secret Crisp shows in `CRISP_HOOK_SECRET` (web app). Subscribe to `message:send`, `message:received` and `session:set_state`.
 6. **Production**: "Ask a production token" and publish for review before customers can install (launch task). For the hosted version everything to fill in is in [crisp-marketplace.md](crisp-marketplace.md).
 
+## Chatwoot (nothing to register)
+Chatwoot has no app store or OAuth app to create. Each workspace connects its own Chatwoot with the address, account number and an Administrator's access token (*Connections → Connect Chatwoot*); TriageFox creates and removes its webhook itself ([ADR 0018](../decisions/0018-chatwoot-source.md)).
+- The only server setting is `HOOK_SECRETS_KEY` (web and worker), which encrypts each connection's webhook signing secret. `pnpm keys:generate` and `deploy/setup.sh` generate it. Without it Chatwoot stays hidden.
+- Chatwoot must be v4.11 or newer (signed webhooks). Chatwoot Cloud gives access tokens only on paid plans.
+- To test without a paid plan, run Chatwoot yourself (Docker, `chatwoot/chatwoot`) and expose it over https (e.g. ngrok); a hosted TriageFox refuses private and plain-http addresses.
+
 ## Dodo Payments (hosted version only)
 1. https://app.dodopayments.com → start in **test mode**. Developer → API Keys: create a key → `DODO_API_KEY`. Keep `DODO_ENV=test`; switch to `live` (with the live key and webhook secret) only at launch.
 2. Developer → Webhooks: add the endpoint **`APP_URL/api/webhooks/billing`**, subscribe to the subscription and payment events, copy the signing secret → `DODO_WEBHOOK_SECRET` (it starts with `whsec_`).

@@ -4,35 +4,45 @@ import { ProsePage } from "@/components/site/prose";
 
 export const metadata: Metadata = {
   title: "Integrations",
-  description: "TriageFox connects Crisp to Jira Cloud, Trello and Linear, with more on the way.",
+  description:
+    "TriageFox connects Crisp and Chatwoot to Jira Cloud, Trello and Linear, with more on the way.",
   alternates: { canonical: "/integrations" },
 };
+
+const TOOLS = [
+  { name: "Jira Cloud", slug: "jira", short: "Jira" },
+  { name: "Trello", slug: "trello", short: "Trello" },
+  { name: "Linear", slug: "linear", short: "Linear" },
+];
 
 export default async function IntegrationsPage() {
   return (
     <ProsePage title="Integrations" intro="Where your customers chat, and where your team works.">
-      <h2>Available now</h2>
+      <h2>Where your customers chat</h2>
       <ul>
         <li>
-          <strong>Crisp</strong> (where customers chat): the source of conversations.
+          <strong>Crisp</strong>: install the TriageFox plugin on your Crisp website.
         </li>
         <li>
-          <strong>Jira Cloud</strong>:{" "}
-          <Link href="/integrations/crisp-to-jira">Crisp to Jira guide</Link>
-        </li>
-        <li>
-          <strong>Trello</strong>:{" "}
-          <Link href="/integrations/crisp-to-trello">Crisp to Trello guide</Link>
-        </li>
-        <li>
-          <strong>Linear</strong>:{" "}
-          <Link href="/integrations/crisp-to-linear">Crisp to Linear guide</Link>
+          <strong>Chatwoot</strong> (Cloud on a paid plan, or self-hosted 4.11 or newer): connect
+          with an Administrator's access token.
         </li>
       </ul>
+      <h2>Where your team works</h2>
+      <ul>
+        {TOOLS.map((t) => (
+          <li key={t.slug}>
+            <strong>{t.name}</strong>:{" "}
+            <Link href={`/integrations/crisp-to-${t.slug}`}>Crisp to {t.short}</Link> or{" "}
+            <Link href={`/integrations/chatwoot-to-${t.slug}`}>Chatwoot to {t.short}</Link> guide
+          </li>
+        ))}
+      </ul>
+      <p>A workspace reads one chat tool, and every ticket goes to all the tools you connect.</p>
       <h2>On the roadmap</h2>
       <p>
-        Chatwoot, tawk.to, GitHub Issues and more, one at a time. The code is open source, so
-        connectors are easy to contribute.
+        tawk.to, GitHub Issues and more, one at a time. The code is open source, so connectors are
+        easy to contribute.
       </p>
       <p>
         <Link href="/signup">Start free trial</Link>

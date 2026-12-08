@@ -20,4 +20,4 @@ export const SITE = {
 } as const;
 
 /** Last time the legal texts were meaningfully changed. Shown at the top of each. */
-export const LEGAL_UPDATED = "3 December 2026";
+export const LEGAL_UPDATED = "9 December 2026";

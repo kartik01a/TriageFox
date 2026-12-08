@@ -60,7 +60,7 @@ Sticky, transparent → blurred background on scroll. Logo · Features · Pricin
 - Reduced motion: a static before/after composition.
 
 ### 3. "Works with" strip
-Crisp · Jira · Trello, plus faded "Coming soon": Chatwoot, Linear, GitHub Issues, tawk.to… Follow each brand's logo usage guidelines.
+Crisp · Chatwoot · Jira · Trello · Linear, plus faded "Coming soon": GitHub Issues, tawk.to… Follow each brand's logo usage guidelines.
 
 ### 4. Problem → solution
 A **before/after slider** the visitor can drag: *Before*, a messy screen of copy-paste between chat and Jira. *After*, a clean auto-generated ticket.

@@ -80,9 +80,9 @@ export default async function SubprocessorsPage() {
       </table>
       <h2>Tools you connect yourself</h2>
       <p>
-        Crisp (where your customers chat), Jira Cloud (Atlassian), Trello (Atlassian) and Linear are
-        your own accounts with their own terms and privacy policies. TriageFox acts on them only
-        with the access you grant, which you can revoke in those tools at any time.
+        Crisp and Chatwoot (where your customers chat), Jira Cloud (Atlassian), Trello (Atlassian)
+        and Linear are your own accounts with their own terms and privacy policies. TriageFox acts
+        on them only with the access you grant, which you can revoke in those tools at any time.
       </p>
     </ProsePage>
   );

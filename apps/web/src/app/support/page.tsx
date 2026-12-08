@@ -38,10 +38,8 @@ export default async function SupportPage({
       <h2>Quick answers</h2>
       <ul>
         <li>
-          <strong>Setting up:</strong> the{" "}
-          <Link href="/integrations/crisp-to-jira">Crisp to Jira</Link> and{" "}
-          <Link href="/integrations/crisp-to-trello">Crisp to Trello</Link> guides walk through
-          every step.
+          <strong>Setting up:</strong> the <Link href="/integrations">integration guides</Link>{" "}
+          (Crisp or Chatwoot to Jira, Trello or Linear) walk through every step.
         </li>
         <li>
           <strong>A chat didn't become a ticket?</strong> Open <strong>Activity</strong> in your

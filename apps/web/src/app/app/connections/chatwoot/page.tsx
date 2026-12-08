@@ -65,7 +65,7 @@ export default async function ChatwootConnectPage({
               </li>
               <li>
                 Sign in as that user, open <strong>Profile settings</strong> and copy the{" "}
-                <strong>Access Token</strong>.
+                <strong>Access Token</strong>. On Chatwoot Cloud, access tokens need a paid plan.
               </li>
               <li>
                 Your account number is in the Chatwoot address bar:{" "}

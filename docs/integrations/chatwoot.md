@@ -42,6 +42,17 @@ Payloads recorded in `packages/connectors/src/__fixtures__/chatwoot/` (addresses
 ### Limits
 - No rate-limit headers on a self-hosted install. Chatwoot Cloud limits are to be confirmed in the live test; a `429` maps to retry-after.
 
-## How TriageFox uses it (to be completed as built)
+## How TriageFox uses it (as built)
 - Connect: the owner enters the Chatwoot address, account id and an access token (sealed on arrival). The worker checks the token and role, lists inboxes, creates the webhook, and stores the hook secret encrypted with `HOOK_SECRETS_KEY` (ADR 0018).
 - Hooks are signals only: verify signature and timestamp, dedupe on `X-Chatwoot-Delivery`, ignore unwatched inboxes, schedule an evaluation; the worker re-reads the conversation with the token.
+- Each connection keeps `{ baseUrl, accountId, accountName, webhookId, hookSecret, inboxIds }` in `metadata`; the token is sealed in `credentials_sealed` (worker only). One Chatwoot account links to one TriageFox workspace (unique index on address + account id, migration 0015).
+- Webhook route: `POST /api/webhooks/chatwoot/<connectionId>`. The route finds the connection through `chatwoot_hook_routes` (SECURITY DEFINER, ids only), opens the hook secret with `HOOK_SECRETS_KEY` and checks the signature and a 5-minute timestamp window before reading the body. An unknown connection gets a plain 200.
+- The worker reads conversations through the `ChatSource` interface (`apps/worker/src/pipeline/sources.ts`), so evaluation, triage, files, voice messages and follow-ups are the same code as for Crisp. Files are downloaded only from the connection's own Chatwoot host through `safeDownload`.
+- Reconcile: every few minutes the worker lists recently active conversations in watched inboxes (`chatwoot_reconcile_targets`) and schedules any a dropped hook missed.
+- Reconnect replaces the token on the same connection and swaps the webhook. Disconnect deletes the webhook in Chatwoot, then our row.
+- A workspace runs one automation, so a workspace reads either Crisp or Chatwoot. Use a second workspace for a second chat tool.
+
+## Live test (2026-12-09, production triagefox.com)
+- **Chatwoot Cloud's free plan has no API access tokens** ("API access tokens are available on paid plans"), so it cannot connect. Cloud sign-up also refuses free email providers such as Gmail.
+- Tested instead with self-hosted Chatwoot v4.20.3 reachable over public https (an ngrok address), connected from the live site with an Administrator's token: the connection turned active, TriageFox created its webhook (`message_created`, `conversation_status_changed`), a two-message customer chat arrived as a signed hook, and about 3 minutes later the AI's ticket was delivered to Trello. Jira and Linear delivery is the same code already tested live with Crisp.
+- Still unconfirmed (needs a paid Cloud account): Chatwoot Cloud's file storage host (files may come from a different host than `app.chatwoot.com`, which `safeDownload` would refuse) and Cloud's rate limits.

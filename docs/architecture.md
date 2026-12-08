@@ -210,6 +210,14 @@ The web app never holds decrypted credentials. When it needs something only a cu
 - **Voice messages (ADR 0014):** `apps/worker/src/pipeline/voice.ts` downloads the newest 3 customer voice messages (≤ 5 min, ≤ 25 MB, Crisp storage only) and transcribes them with `AI_MODEL_TRANSCRIBE` (default `gpt-transcribe`) through `AiProvider.transcribe`. `toAiMessages` gives the AI the text as "(voice message, transcribed) …"; the cost is added to the run. Nothing is stored; failures are logged as `voice_not_transcribed` and the analysis continues.
 - **Linking Crisp before the plugin is activated:** `pnpm --filter @triagefox/worker dev:crisp-link` (development only) prints the settings page address Crisp would open, using the development token; paste a code from *Connect Crisp* there (ADR 0019).
 
+### Chatwoot, the second source (ADR 0018, plan 2026-12-06)
+- **Source-neutral pipeline:** the worker reads conversations through `ChatSource` (`apps/worker/src/pipeline/sources.ts`), chosen from the automation's source connection. Crisp and Chatwoot share evaluation, triage, files, voice, follow-ups and reconcile.
+- **Connector:** `packages/connectors/src/chatwoot.ts` (client, error mapping, all calls through the SSRF-guarded fetch to the customer's own address) and `chatwoot-events.ts` (signature check, ids-only hook parsing).
+- **Intake:** `POST /api/webhooks/chatwoot/[connectionId]` verifies `sha256=HMAC(secret, "<ts>.<body>")` with the secret opened by `HOOK_SECRETS_KEY`, dedupes on `X-Chatwoot-Delivery` and schedules an evaluation. Lookups go through `chatwoot_hook_routes` / `chatwoot_reconcile_targets` (migration 0015).
+- **Worker RPC:** `chatwoot.connect`, `chatwoot.reconnect`, `chatwoot.inboxes`; `connection.check` and disconnect handle Chatwoot (disconnect deletes the webhook).
+- **Web:** `/app/connections/chatwoot` (connect form, empty address on purpose), the inbox picker on the connection page, public guides `/integrations/chatwoot-to-{jira,trello,linear}` built from `components/site/guide-content.ts`.
+- One automation per workspace: a second connected chat tool is shown as "connected but not read".
+
 ## Connector interfaces
 
 Details in [integrations/adding-a-connector.md](integrations/adding-a-connector.md). Sources and destinations implement shared `SourceConnector` / `DestinationConnector` interfaces, so new tools plug in without touching the pipeline.
