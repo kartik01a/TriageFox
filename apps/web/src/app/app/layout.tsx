@@ -111,6 +111,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       )}
       {ctx && (
         <CrispIdentity
+          userId={user.id}
           email={user.email}
           name={user.name}
           workspaceId={ctx.workspace.id}

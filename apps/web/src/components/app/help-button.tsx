@@ -1,23 +1,17 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
+import { crispPush } from "@/lib/crisp-client";
 
-declare global {
-  interface Window {
-    $crisp?: unknown[][];
-  }
-}
-
-/** Opens the support chat with the signed-in user's identity already attached (see CrispIdentity). */
+/** Opens the support chat with the signed-in user's identity already attached (see CrispIdentitySync). */
 export function HelpButton({ label = "Help" }: { label?: string }) {
   return (
     <Button
       variant="outline"
       size="sm"
       onClick={() => {
-        window.$crisp = window.$crisp ?? [];
-        window.$crisp.push(["set", "session:data", [[["page", location.pathname]]]]);
-        window.$crisp.push(["do", "chat:open"]);
+        crispPush(["set", "session:data", [[["page", location.pathname]]]]);
+        crispPush(["do", "chat:open"]);
       }}
     >
       {label}
