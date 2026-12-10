@@ -62,6 +62,9 @@ Sticky, transparent → blurred background on scroll. Logo · Features · Pricin
 ### 3. "Works with" strip
 Crisp · Chatwoot · Jira · Trello · Linear, plus faded "Coming soon": GitHub Issues, tawk.to… Follow each brand's logo usage guidelines.
 
+### 3b. Intro video
+"See what TriageFox does in 2 minutes": the owner's YouTube intro (id, title and poster in `apps/web/src/lib/site.ts`, poster served from `apps/web/public/video/`). Nothing loads from YouTube until the visitor presses play; the player then comes from `youtube-nocookie.com`, which the CSP allows as a frame on `/` only (`apps/web/src/proxy.ts`). The privacy policy says so.
+
 ### 4. Problem → solution
 A **before/after slider** the visitor can drag: *Before*, a messy screen of copy-paste between chat and Jira. *After*, a clean auto-generated ticket.
 

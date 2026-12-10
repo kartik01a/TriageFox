@@ -145,6 +145,12 @@ export default async function PrivacyPage() {
         at any time with “Cookie settings” at the bottom of each page; saying no removes the Google
         Analytics cookies. We do not use advertising cookies.
       </p>
+      <p>
+        The video on our home page is hosted on <strong>YouTube</strong>. Nothing is loaded from
+        YouTube until you press play. When you do, the player loads from YouTube's privacy-enhanced
+        domain (youtube-nocookie.com), and Google receives your IP address and browser details under
+        its own privacy policy.
+      </p>
 
       <h2>Who we share data with</h2>
       <p>

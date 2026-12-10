@@ -17,7 +17,13 @@ export const SITE = {
   // Both forward to the owner's inbox through Cloudflare Email Routing. Everything public reads them from here.
   contactEmail: "support@triagefox.com",
   securityEmail: "security@triagefox.com",
+  /** The 2-minute intro on the home page (YouTube; the poster is served from public/video). */
+  introVideo: {
+    youtubeId: "IziLSjXS2Xo",
+    title: "TriageFox: turn support chats into Jira, Trello and Linear tickets",
+    poster: "/video/intro.jpg",
+  },
 } as const;
 
 /** Last time the legal texts were meaningfully changed. Shown at the top of each. */
-export const LEGAL_UPDATED = "9 December 2026";
+export const LEGAL_UPDATED = "10 December 2026";

@@ -132,6 +132,35 @@ test("the trial length shown to visitors comes from the settings, not from the p
   await expect(page.getByText(/9-day free trial, no card needed/).first()).toBeVisible();
 });
 
+test("the intro video loads nothing from YouTube until the visitor presses play", async ({
+  page,
+}) => {
+  // Never reach YouTube from tests; only record whether the page tried.
+  await page.route(/youtube-nocookie\.com/, (route) => route.abort());
+  const youtube: string[] = [];
+  page.on("request", (r) => {
+    if (/youtube|ytimg|googlevideo/.test(r.url())) youtube.push(r.url());
+  });
+  const res = await page.goto("/");
+  expect(res?.headers()["content-security-policy"]).toContain(
+    "frame-src https://game.crisp.chat https://www.youtube-nocookie.com",
+  );
+  const play = page.getByRole("button", { name: /Play video/ });
+  await play.scrollIntoViewIfNeeded();
+  await expect(play.locator("img")).toHaveAttribute("src", SITE.introVideo.poster);
+  await expect(page.locator("iframe[src*='youtube']")).toHaveCount(0);
+  expect(youtube).toEqual([]);
+
+  await play.click();
+  await expect(page.locator("iframe[src*='youtube']")).toHaveAttribute(
+    "src",
+    `https://www.youtube-nocookie.com/embed/${SITE.introVideo.youtubeId}?autoplay=1&rel=0`,
+  );
+  // Only the home page may frame the player.
+  const pricing = await page.goto("/pricing");
+  expect(pricing?.headers()["content-security-policy"]).not.toContain("youtube");
+});
+
 test("sign-in and sign-up forms can never put a password in the address bar", async ({ page }) => {
   for (const path of ["/login", "/signup", "/forgot-password"]) {
     await page.goto(path);

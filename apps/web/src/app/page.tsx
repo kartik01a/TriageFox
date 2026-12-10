@@ -7,6 +7,7 @@ import { redirect } from "next/navigation";
 import { BeforeAfter } from "@/components/landing/before-after";
 import { FeatureVisual, type VisualKind } from "@/components/landing/feature-visuals";
 import { HeroDemo } from "@/components/landing/hero-demo";
+import { IntroVideo } from "@/components/landing/intro-video";
 import { Reveal } from "@/components/landing/reveal";
 import { TerminalDemo } from "@/components/landing/terminal";
 import { PlanCard } from "@/components/pricing-grid";
@@ -179,6 +180,25 @@ export default async function Home() {
                 {n}
               </span>
             ))}
+          </div>
+        </section>
+
+        <section className="mx-auto max-w-4xl px-4 pt-20 sm:px-6" aria-labelledby="video-title">
+          <h2
+            id="video-title"
+            className="text-center text-2xl font-bold tracking-tight sm:text-3xl"
+          >
+            See what TriageFox does in 2 minutes
+          </h2>
+          <p className="mx-auto mt-3 max-w-2xl text-center text-muted-foreground">
+            A short tour from the person who built it.
+          </p>
+          <div className="mt-8">
+            <IntroVideo
+              videoId={SITE.introVideo.youtubeId}
+              title={SITE.introVideo.title}
+              poster={SITE.introVideo.poster}
+            />
           </div>
         </section>
 

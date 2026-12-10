@@ -29,6 +29,9 @@ export function proxy(request: NextRequest) {
       }
     : { script: "", connect: "", img: "" };
 
+  // The home page embeds the intro video from YouTube's privacy-enhanced domain, after a click.
+  const video = request.nextUrl.pathname === "/" ? " https://www.youtube-nocookie.com" : "";
+
   // Only the Crisp link page is shown inside Crisp's inbox (iframe widget); nothing else may be framed.
   // The settings page Crisp frames, and its code form's answer (a redirect back to it).
   const framable =
@@ -42,7 +45,7 @@ export function proxy(request: NextRequest) {
     `img-src 'self' blob: data: ${crisp.img}${ga.img}`,
     `font-src 'self' ${crisp.font}`,
     `connect-src 'self' ${crisp.connect}${ga.connect}${isDev ? " ws://localhost:*" : ""}`,
-    `frame-src ${crisp.frame}`,
+    `frame-src ${crisp.frame}${video}`,
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",
