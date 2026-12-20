@@ -6,7 +6,8 @@
   <a href="https://triagefox.com"><b>Website</b></a> ·
   <a href="docs/self-hosting.md"><b>Self-host</b></a> ·
   <a href="docs/README.md"><b>Docs</b></a> ·
-  <a href="https://github.com/kartik01a/TriageFox/discussions"><b>Discussions</b></a>
+  <a href="https://github.com/kartik01a/TriageFox/discussions"><b>Discussions</b></a> ·
+  <a href="https://www.linkedin.com/company/triagefox"><b>LinkedIn</b></a>
 </p>
 
 <p align="center">

@@ -49,6 +49,7 @@ const company: Column = {
     { href: "/legal/privacy", label: "Privacy" },
     { href: "/legal/terms", label: "Terms" },
     { href: "/legal/subprocessors", label: "Subprocessors" },
+    { href: SITE.linkedinUrl, label: "LinkedIn", external: true },
     ...(SITE.repoPublic
       ? []
       : [

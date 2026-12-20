@@ -17,6 +17,7 @@ export const SITE = {
   // Both forward to the owner's inbox through Cloudflare Email Routing. Everything public reads them from here.
   contactEmail: "support@triagefox.com",
   securityEmail: "security@triagefox.com",
+  linkedinUrl: "https://www.linkedin.com/company/triagefox",
   /** The 2-minute intro on the home page (YouTube; the poster is served from public/video). */
   introVideo: {
     youtubeId: "IziLSjXS2Xo",
