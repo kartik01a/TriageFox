@@ -1,6 +1,6 @@
 # Setting up the provider apps
 
-TriageFox talks to Crisp, Trello, Jira, Linear and GitHub through apps registered under your own developer accounts. The hosted version uses the project owner's apps; self-hosters register their own (same steps). Credentials go in `.env`: see `.env.example`, and never paste them into chat or commit them.
+TriageFox talks to Crisp, Trello, Jira, Linear, GitHub and Slack through apps registered under your own developer accounts. The hosted version uses the project owner's apps; self-hosters register their own (same steps). Credentials go in `.env`: see `.env.example`, and never paste them into chat or commit them.
 
 Running your own copy? The whole install is in [../self-hosting.md](../self-hosting.md); this page is the detail for each provider. `APP_URL` below is the public address of the web app (`http://localhost:3000` in development).
 
@@ -33,6 +33,19 @@ Running your own copy? The whole install is in [../self-hosting.md](../self-host
 3. `GITHUB_APP_SLUG` and `GITHUB_APP_CLIENT_ID` → web and worker. `GITHUB_APP_ID`, `GITHUB_APP_CLIENT_SECRET` and `GITHUB_APP_PRIVATE_KEY` → **worker only**. Put the key on one line with `base64 -i key.pem | tr -d '\n'` (a PEM with `\n` escapes also works), then delete the downloaded file once it is stored.
 4. For development, register a second app (for example "TriageFox Dev") with the same settings and `http://localhost:3000` addresses, and use its values in your local `.env`.
 5. Details: [integrations/github.md](../integrations/github.md). Later: a free GitHub Marketplace listing.
+
+## Slack (Slack app, optional)
+1. At **api.slack.com/apps → Create New App → From scratch**, name **TriageFox**, pick your own workspace (it only owns the app; customers install it in theirs).
+2. **OAuth & Permissions:**
+   - Redirect URL **`APP_URL/api/connections/slack/callback`**. Slack wants https, so for development use your ngrok address (and set `APP_URL` to it while testing Slack).
+   - Bot token scopes: **`chat:write`, `channels:join`, `channels:read`, `groups:read`, `files:write`**. No user scopes.
+   - Leave **token rotation off**.
+3. **Basic Information → Display information:** the fox icon and a short description. **Manage Distribution → Activate public distribution** so other workspaces can install it (no Slack review needed for that; the Slack Marketplace listing is a separate, optional review).
+4. Copy the **Client ID** to `SLACK_CLIENT_ID` (web and worker) and the **Client Secret** to `SLACK_CLIENT_SECRET` (**worker only**).
+5. Details: [integrations/slack.md](../integrations/slack.md).
+
+## Discord (nothing to register)
+Each workspace pastes a channel webhook address; there is no app, bot or setting on the server. Details: [integrations/discord.md](../integrations/discord.md).
 
 ## Crisp (Marketplace plugin)
 1. https://marketplace.crisp.chat → create a plugin (private while developing).

@@ -39,7 +39,8 @@ export default async function SupportPage({
       <ul>
         <li>
           <strong>Setting up:</strong> the <Link href="/integrations">integration guides</Link>{" "}
-          (Crisp or Chatwoot to Jira, Trello or Linear) walk through every step.
+          (Crisp or Chatwoot to Jira, Trello, Linear, GitHub, Slack or Discord) walk through every
+          step.
         </li>
         <li>
           <strong>A chat didn't become a ticket?</strong> Open <strong>Activity</strong> in your

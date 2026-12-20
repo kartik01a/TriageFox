@@ -22,8 +22,8 @@ export default async function PrivacyPage() {
           <strong>do not store the chat transcripts</strong>.
         </li>
         <li>
-          Your Trello, Jira and Linear access tokens and your OpenAI key are stored{" "}
-          <strong>encrypted</strong>.
+          Your access tokens for Trello, Jira, Linear and Slack, Discord webhook addresses and your
+          OpenAI key are stored <strong>encrypted</strong>.
         </li>
         <li>We don't sell data, and we don't show ads or use advertising trackers.</li>
         <li>You can ask us to delete your account and data at any time.</li>
@@ -64,13 +64,17 @@ export default async function PrivacyPage() {
           <tr>
             <td>
               Workspace: its name, members and roles, settings, connection details (which Crisp
-              website or Chatwoot account, Trello board, Jira project or Linear team)
+              website or Chatwoot account, Trello board, Jira project, Linear team, GitHub
+              repository, Slack or Discord channel)
             </td>
             <td>To provide the service</td>
             <td>Until deletion</td>
           </tr>
           <tr>
-            <td>Access tokens for Trello, Jira and Linear, and your OpenAI key if you add one</td>
+            <td>
+              Access tokens for Trello, Jira, Linear and Slack, Discord webhook addresses, and your
+              OpenAI key if you add one (GitHub needs no stored token)
+            </td>
             <td>To create tickets and to run the AI for you</td>
             <td>Encrypted; deleted when you disconnect or delete the account</td>
           </tr>
@@ -123,8 +127,8 @@ export default async function PrivacyPage() {
         When a conversation in your Crisp or Chatwoot inbox changes, we fetch it from there, remove
         email addresses, phone numbers and card numbers, and send the text and up to four
         screenshots to <strong>OpenAI</strong> (with your key, or ours) so that it can decide what
-        to do. Files that belong on a ticket are passed from your chat tool straight to Trello, Jira
-        or Linear. We keep the conversation in memory only while we work on it. We do not use your
+        to do. Files that belong on a ticket are passed from your chat tool straight to the tools
+        you connect. We keep the conversation in memory only while we work on it. We do not use your
         conversations to train models, and our agreement with OpenAI is for API use, where OpenAI
         does not train on API data by default. You are responsible for having the right to process
         your customers' data this way, and for telling your customers where your law requires it.
@@ -156,7 +160,8 @@ export default async function PrivacyPage() {
       <p>
         Only the service providers needed to run TriageFox, listed on the{" "}
         <a href="/legal/subprocessors">subprocessors page</a>, and the tools you connect yourself
-        (Crisp, Chatwoot, Trello, Jira, Linear). We may disclose data if the law requires it.
+        (Crisp, Chatwoot, Trello, Jira, Linear, GitHub, Slack, Discord). We may disclose data if the
+        law requires it.
       </p>
 
       <h2>Where data is processed</h2>

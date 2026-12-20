@@ -5,7 +5,7 @@ import { SITE } from "@/lib/site";
 export const metadata: Metadata = {
   title: "Security",
   description:
-    "How TriageFox protects your Crisp, Chatwoot, Jira, Trello and Linear access and your customers' conversations.",
+    "How TriageFox protects your access to Crisp, Chatwoot, Jira, Trello, Linear, GitHub, Slack and Discord, and your customers' conversations.",
   alternates: { canonical: "/security" },
 };
 
@@ -15,8 +15,9 @@ export default async function SecurityPage() {
       title="Your data, handled carefully"
       intro={
         <>
-          TriageFox connects to your chat tool (Crisp or Chatwoot) and to Jira, Trello and Linear so
-          it can turn chats into tickets. This is how we protect that access.
+          TriageFox connects to your chat tool (Crisp or Chatwoot) and to the tools where your team
+          works (Jira, Trello, Linear, GitHub, Slack or Discord) so it can turn chats into tickets.
+          This is how we protect that access.
         </>
       }
     >
@@ -29,8 +30,8 @@ export default async function SecurityPage() {
       <p>
         <strong>We never store:</strong> your chat transcripts (we read them from your chat tool
         when needed and keep them in memory only), your files and screenshots (they go straight from
-        your chat tool to Jira, Trello or Linear), or your card details (our payment provider
-        handles those).
+        your chat tool to the tools you connect), or your card details (our payment provider handles
+        those).
       </p>
 
       <h2>Encryption</h2>
@@ -91,7 +92,8 @@ export default async function SecurityPage() {
       <p>
         Disconnect any tool at any time, remove your OpenAI key, see every decision in the activity
         log, and ask us to delete your workspace. Revoking TriageFox's access in Atlassian, Trello,
-        Linear, Crisp or Chatwoot also works immediately and we pause cleanly when it happens.
+        Linear, GitHub, Slack, Crisp or Chatwoot, or deleting the Discord webhook, also works
+        immediately and we pause cleanly when it happens.
       </p>
 
       <h2>Who else touches data</h2>

@@ -88,6 +88,11 @@ test("the legal, security and guide pages exist, name the operator and link to e
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Crisp to GitHub Issues");
   await expect(page.getByRole("main")).toContainText(/GitHub has no way for apps to attach files/);
 
+  await page.goto("/integrations/chatwoot-to-discord");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Chatwoot to Discord");
+  await expect(page.getByRole("main")).toContainText("posts real bugs and feature requests");
+  await expect(page.getByRole("main")).toContainText(/turns off every mention/);
+
   // The footer carries the legal links on every public page.
   await expect(page.getByRole("link", { name: "Privacy" }).first()).toBeVisible();
   await expect(page.getByRole("link", { name: "Terms" }).first()).toBeVisible();
@@ -107,6 +112,8 @@ test("search engines get a sitemap and a robots file that keeps the product page
     "/integrations/crisp-to-trello",
     "/integrations/chatwoot-to-jira",
     "/integrations/chatwoot-to-github",
+    "/integrations/crisp-to-slack",
+    "/integrations/chatwoot-to-discord",
   ])
     expect(sitemap).toContain(p);
   expect(sitemap).not.toContain("/app");

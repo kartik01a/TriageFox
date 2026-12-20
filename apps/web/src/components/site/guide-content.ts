@@ -95,6 +95,62 @@ export const GUIDE_MAPPING: Record<GuideTool, [string, string][]> = {
       "A comment on the issue, and “Reported by N customers”",
     ],
   ],
+  Slack: [
+    ["Title written by the AI (what is wrong)", "The message heading"],
+    [
+      "Summary, steps to reproduce, expected and actual, environment",
+      "The message text, formatted",
+    ],
+    [
+      "Bug, UI/UX, feature, improvement, performance, infra, security, data",
+      "Shown under the heading",
+    ],
+    [
+      "Priority 1–5 from a fixed rubric",
+      "Shown under the heading with a coloured dot. You can post only higher priorities",
+    ],
+    [
+      "A deadline the customer actually said (“by Friday”)",
+      "Shown under the heading. No quote, no date",
+    ],
+    ["Screenshots and files the customer sent", "Uploaded into the message's thread"],
+    [
+      "More detail later, or a second customer with the same bug",
+      "A reply in the thread, and the message updated to “Reported by N customers”",
+    ],
+    ["The same ticket in Jira, Trello, Linear or GitHub", "Links at the bottom of the message"],
+  ],
+  Discord: [
+    [
+      "Title written by the AI (what is wrong)",
+      "The forum post's name, with priority and type (in a text channel, the message title)",
+    ],
+    [
+      "Summary, steps to reproduce, expected and actual, environment",
+      "The message text, formatted",
+    ],
+    [
+      "Bug, UI/UX, feature, improvement, performance, infra, security, data",
+      "In the post name and the message",
+    ],
+    [
+      "Priority 1–5 from a fixed rubric",
+      "In the post name and the message colour. You can post only higher priorities",
+    ],
+    [
+      "A deadline the customer actually said (“by Friday”)",
+      "A field on the message. No quote, no date",
+    ],
+    [
+      "Screenshots and files the customer sent",
+      "Posted inside the forum post (after the message in a text channel)",
+    ],
+    [
+      "More detail later, or a second customer with the same bug",
+      "A reply in the post (a linked message in a text channel), and “Reported by N customers”",
+    ],
+    ["The same ticket in Jira, Trello, Linear or GitHub", "Links on the message"],
+  ],
 };
 
 /** The first setup step: connecting the chat tool. */
@@ -128,6 +184,18 @@ const TOOL_STEPS: Record<GuideTool, string[]> = {
     "Connect GitHub: install the TriageFox app on your account or organisation, pick the repositories it may use, then sign in to GitHub so TriageFox knows the install is yours. Issues are created by “triagefox[bot]”.",
     "Choose the repository. For a public repository you confirm that the issues will be public, and TriageFox then always leaves out customer names, the conversation link and file links.",
     "Optionally rename the type labels (bug, enhancement…). Missing labels are created for you.",
+    "Try it on your last 10 chats without creating anything, then switch the automation on.",
+  ],
+  Slack: [
+    "Add TriageFox to your Slack workspace (you approve on Slack). It can post messages and files and see the list of channels; it cannot read your messages.",
+    "Choose the channel. TriageFox joins a public channel by itself; for a private channel, type /invite @TriageFox there first.",
+    "Choose which tickets the channel gets: every ticket, or for example only P4 and above. Send a test message to check.",
+    "Try it on your last 10 chats without creating anything, then switch the automation on.",
+  ],
+  Discord: [
+    "In Discord, open the channel's settings, then Integrations → Webhooks → New Webhook, and copy its address. A forum channel works best: each ticket gets its own post.",
+    "Paste the address in TriageFox and say whether it is a forum or a text channel. TriageFox posts a test message to check.",
+    "Choose which tickets the channel gets: every ticket, or for example only P4 and above.",
     "Try it on your last 10 chats without creating anything, then switch the automation on.",
   ],
 };
@@ -208,6 +276,42 @@ export const GUIDE_FAQ: Record<GuideTool, [string, string][]> = {
     [
       "What if someone edits, closes or moves the issue?",
       "TriageFox adds comments and never overwrites a description a person has edited. A moved issue is followed to its new repository. If another customer reports a problem from a closed issue, a new issue is opened that points to the old one.",
+    ],
+  ],
+  Slack: [
+    [
+      "What can TriageFox see in my Slack?",
+      "Only the list of channels, so you can pick one. It can post messages and files, and join public channels. It cannot read messages, so your team's conversations stay private.",
+    ],
+    [
+      "Can I use Slack alongside Jira, Trello, Linear or GitHub?",
+      "Yes. Every ticket goes to all your tools, and the Slack message links to the ticket there. Set the channel to “P4 and above” if it should only hear about urgent problems.",
+    ],
+    [
+      "Can I use a private channel?",
+      "Yes. Type /invite @TriageFox in the channel, then pick it on the connection page.",
+    ],
+    [
+      "What happens when the bug is fixed?",
+      "Messages can't be closed, so a Slack ticket always counts as open, and a new report of the same problem is added to its thread. Mark it done however your team likes, for example with a ✅ reaction.",
+    ],
+  ],
+  Discord: [
+    [
+      "Forum or text channel?",
+      "A forum channel is best: each ticket is its own post with its own replies, and the post name shows the priority and type. In a text channel each ticket is one message, and follow-ups are new messages that link back to it.",
+    ],
+    [
+      "Does TriageFox need a bot on my server?",
+      "No. It uses a channel webhook, which can only post in that one channel. It cannot read messages or see anything else on your server.",
+    ],
+    [
+      "Can a ticket ping @everyone?",
+      "No. TriageFox turns off every mention in its messages, whatever the ticket says.",
+    ],
+    [
+      "How do I stop it?",
+      "Disconnect it in TriageFox, or delete the webhook in Discord. A deleted webhook pauses the connection and the workspace owner gets an email.",
     ],
   ],
 };

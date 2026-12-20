@@ -65,9 +65,9 @@ We add integrations **one at a time** after the MVP. Each new integration widens
 | 1 | **Trello** | **MVP** |
 | 1 | **Jira Cloud** | **MVP** |
 | 2 | **Linear** | **Done** 2026-11-24, live-tested ([integrations/linear.md](integrations/linear.md)) |
-| 3 | **GitHub Issues** | **In progress** ([plan](plans/2026-12-20-github-slack-discord.md), [ADR 0020](decisions/0020-github-slack-discord-destinations.md)): GitHub App |
-| 3 | **Slack** | **In progress** (same plan): each ticket a message, follow-ups in its thread |
-| 3 | **Discord** | **In progress** (same plan): channel webhook; forum or text channels |
+| 3 | **GitHub Issues** | **Built** 2026-12-20, awaiting the owner's live test ([plan](plans/2026-12-20-github-slack-discord.md), [ADR 0020](decisions/0020-github-slack-discord-destinations.md)): GitHub App |
+| 3 | **Slack** | **Built** 2026-12-20, awaiting the live test ([integrations/slack.md](integrations/slack.md)): each ticket a message, follow-ups in its thread |
+| 3 | **Discord** | **Built** 2026-12-20, awaiting the live test ([integrations/discord.md](integrations/discord.md)): channel webhook; forum or text channels |
 | 4 | ClickUp | Planned |
 | 5 | Asana | Planned |
 | 6 | Notion (databases) | Planned |

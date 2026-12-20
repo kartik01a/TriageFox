@@ -18,10 +18,14 @@ const product: Column = {
     { href: "/integrations/crisp-to-trello", label: "Crisp to Trello" },
     { href: "/integrations/crisp-to-linear", label: "Crisp to Linear" },
     { href: "/integrations/crisp-to-github", label: "Crisp to GitHub" },
+    { href: "/integrations/crisp-to-slack", label: "Crisp to Slack" },
+    { href: "/integrations/crisp-to-discord", label: "Crisp to Discord" },
     { href: "/integrations/chatwoot-to-jira", label: "Chatwoot to Jira" },
     { href: "/integrations/chatwoot-to-trello", label: "Chatwoot to Trello" },
     { href: "/integrations/chatwoot-to-linear", label: "Chatwoot to Linear" },
     { href: "/integrations/chatwoot-to-github", label: "Chatwoot to GitHub" },
+    { href: "/integrations/chatwoot-to-slack", label: "Chatwoot to Slack" },
+    { href: "/integrations/chatwoot-to-discord", label: "Chatwoot to Discord" },
   ],
 };
 
@@ -71,7 +75,8 @@ export function SiteFooter() {
         <div className="space-y-3">
           <Wordmark />
           <p className="max-w-xs text-sm text-muted-foreground">
-            Open-source AI that turns customer chats into Jira, Trello and Linear tickets.
+            Open-source AI that turns customer chats into tickets in Jira, Trello, Linear, GitHub,
+            Slack and Discord.
           </p>
         </div>
         {columns.map((c) => (

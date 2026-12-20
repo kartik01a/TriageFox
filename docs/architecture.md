@@ -226,6 +226,12 @@ The web app never holds decrypted credentials. When it needs something only a cu
 - **Web:** repository picker with the public-repository confirmation (`github-picker.tsx`), type labels on the label settings card, guides `/integrations/{crisp,chatwoot}-to-github`.
 - Migration 0017 allows the `github`, `slack` and `discord` providers.
 
+### Slack and Discord destinations (ADR 0020, plan 2026-12-20)
+- **Connectors:** `packages/connectors/src/slack.ts` (OAuth, channels, post/reply/update, the three-step file upload, message drawing, mention neutralising) and `discord.ts` (strict webhook address check, forum posts or text messages, multipart files, no mentions). Details in [integrations/slack.md](integrations/slack.md) and [integrations/discord.md](integrations/discord.md).
+- **Pipeline:** `apps/worker/src/pipeline/chat.ts` draws a ticket as a channel message (with links to the same issue in the other tools) and redraws it; `deliver.ts` posts it, applies the per-destination **minimum priority** (`destination_tickets.status = 'skipped'`, migration 0018), and after a tracker ticket is created adds its link to the channel messages; `update.ts` replies in the thread and redraws. Channel messages are never "closed", so duplicates always go to the thread.
+- **Worker RPC:** `slack.complete`, `slack.listChannels`, `slack.useChannel` (checks the channel and joins it when public), `discord.connect` (test message proves the address and channel type), `destination.test`.
+- **Web:** `/api/connections/slack/{start,callback}`, `/api/connections/discord`, `/api/connections/[id]/test`, the channel settings card, guides `/integrations/{crisp,chatwoot}-to-{slack,discord}`.
+
 ## Connector interfaces
 
 Details in [integrations/adding-a-connector.md](integrations/adding-a-connector.md). Sources and destinations implement shared `SourceConnector` / `DestinationConnector` interfaces, so new tools plug in without touching the pipeline.

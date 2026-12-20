@@ -59,8 +59,8 @@ Duplicates are found from our own `issues` table (`findDuplicateCandidates`), so
 | Topic | Slack | Our handling |
 |---|---|---|
 | Auth | "Add to Slack": OAuth v2, a **bot token** (doesn't expire unless the app turns on token rotation, which we don't) | Worker exchanges the code; the bot token is **sealed** like other credentials. Revoked on disconnect (`auth.revoke`) |
-| Scopes | `chat:write`, `chat:write.public` (post to public channels without joining), `files:write`, `channels:read`, `groups:read` | Exactly these. No reading of messages |
-| Channel | Public channels work straight away. **Private channels need the bot invited** (`/invite @TriageFox`); `chat:write.public` does not cover them | Our channel picker lists public channels and private ones the bot is in, with a hint to invite it for others |
+| Scopes | `chat:write`, `channels:join`, `files:write`, `channels:read`, `groups:read` | Exactly these. No reading of messages. *As built:* `channels:join` replaced `chat:write.public`, because sharing files into a channel needs the bot to be a member; TriageFox joins the chosen public channel when it is saved |
+| Channel | Public channels: the bot joins them. **Private channels need the bot invited** (`/invite @TriageFox`) | Our channel picker lists public channels and private ones the bot is in, with a hint to invite it for others |
 | Message | `chat.postMessage` with blocks; returns the message `ts`. Replies: `thread_ts`. Edits: `chat.update` | We save `channel` + `ts` as the external id |
 | Files | `files.getUploadURLExternal` → upload → `files.completeUploadExternal` into the thread | Same `safeDownload` path; size limit per Slack |
 | Removed | `invalid_auth`, `account_inactive`, `token_revoked` → revoked; `channel_not_found`, `not_in_channel`, `is_archived` → broken | Through `updateConnection` (owner told once) |

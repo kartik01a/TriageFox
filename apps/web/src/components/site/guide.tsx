@@ -7,7 +7,7 @@ export interface GuideProps {
   title: string;
   description: string;
   source: "Crisp" | "Chatwoot";
-  tool: "Jira" | "Trello" | "Linear" | "GitHub";
+  tool: "Jira" | "Trello" | "Linear" | "GitHub" | "Slack" | "Discord";
   mapping: [string, string][];
   setup: string[];
   faq: [string, string][];
@@ -15,7 +15,7 @@ export interface GuideProps {
 
 /** One search-friendly guide page: what the connection does, how the ticket is built, and how to set it up. */
 const OTHERS = (["Crisp", "Chatwoot"] as const).flatMap((source) =>
-  (["Jira", "Trello", "Linear", "GitHub"] as const).map((tool) => ({
+  (["Jira", "Trello", "Linear", "GitHub", "Slack", "Discord"] as const).map((tool) => ({
     slug: `${source}-to-${tool}`.toLowerCase(),
     label: `${source} to ${tool}`,
   })),
@@ -40,6 +40,8 @@ export async function Guide({
       acceptedAnswer: { "@type": "Answer", text: a },
     })),
   };
+  const chat = tool === "Slack" || tool === "Discord";
+  const thing = tool === "Trello" ? "card" : "issue";
   return (
     <ProsePage title={title} intro={description}>
       <script
@@ -48,14 +50,25 @@ export async function Guide({
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }}
       />
       <h2>What happens</h2>
-      <p>
-        Customers write to you in {source}. TriageFox reads each conversation once it goes quiet (or
-        is resolved), decides with AI whether it needs a code change, and creates a {tool}{" "}
-        {tool === "Trello" ? "card" : "issue"} for real bugs and feature requests. Questions,
-        billing chats and greetings get no ticket, and the activity log says why. When the customer
-        adds detail, the same {tool === "Trello" ? "card" : "issue"} gets a comment. When another
-        customer reports the same problem, it is merged into the first one.
-      </p>
+      {chat ? (
+        <p>
+          Customers write to you in {source}. TriageFox reads each conversation once it goes quiet
+          (or is resolved), decides with AI whether it needs a code change, and posts real bugs and
+          feature requests in your {tool} channel as tickets, so your team sees them where it
+          already talks. Questions, billing chats and greetings get no ticket, and the activity log
+          says why. When the customer adds detail, it goes in the ticket's thread. When another
+          customer reports the same problem, the first message shows “Reported by 2 customers”.
+        </p>
+      ) : (
+        <p>
+          Customers write to you in {source}. TriageFox reads each conversation once it goes quiet
+          (or is resolved), decides with AI whether it needs a code change, and creates a {tool}{" "}
+          {thing} for real bugs and feature requests. Questions, billing chats and greetings get no
+          ticket, and the activity log says why. When the customer adds detail, the same {thing}{" "}
+          gets a comment. When another customer reports the same problem, it is merged into the
+          first one.
+        </p>
+      )}
       <h2>How the ticket is built</h2>
       <table>
         <thead>

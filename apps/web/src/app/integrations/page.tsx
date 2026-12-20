@@ -5,7 +5,7 @@ import { ProsePage } from "@/components/site/prose";
 export const metadata: Metadata = {
   title: "Integrations",
   description:
-    "TriageFox connects Crisp and Chatwoot to Jira Cloud, Trello and Linear, with more on the way.",
+    "TriageFox connects Crisp and Chatwoot to Jira Cloud, Trello, Linear, GitHub Issues, Slack and Discord, with more on the way.",
   alternates: { canonical: "/integrations" },
 };
 
@@ -14,6 +14,8 @@ const TOOLS = [
   { name: "Trello", slug: "trello", short: "Trello" },
   { name: "Linear", slug: "linear", short: "Linear" },
   { name: "GitHub Issues", slug: "github", short: "GitHub" },
+  { name: "Slack", slug: "slack", short: "Slack" },
+  { name: "Discord", slug: "discord", short: "Discord" },
 ];
 
 export default async function IntegrationsPage() {
@@ -42,8 +44,8 @@ export default async function IntegrationsPage() {
       <p>A workspace reads one chat tool, and every ticket goes to all the tools you connect.</p>
       <h2>On the roadmap</h2>
       <p>
-        Slack, Discord, tawk.to and more, one at a time. The code is open source, so connectors are
-        easy to contribute.
+        tawk.to and more, one at a time. The code is open source, so connectors are easy to
+        contribute.
       </p>
       <p>
         <Link href="/signup">Start free trial</Link>

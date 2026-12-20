@@ -21,7 +21,7 @@ export const SITE = {
   /** The 2-minute intro on the home page (YouTube; the poster is served from public/video). */
   introVideo: {
     youtubeId: "IziLSjXS2Xo",
-    title: "TriageFox: turn support chats into Jira, Trello and Linear tickets",
+    title: "TriageFox: turn support chats into Jira, Trello, Linear and GitHub tickets",
     poster: "/video/intro.jpg",
   },
 } as const;

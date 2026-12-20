@@ -40,7 +40,7 @@ export default function Image() {
         <span style={{ color: "#f97316" }}>Perfect tickets out.</span>
       </div>
       <div style={{ marginTop: 36, fontSize: 32, color: "#a1a1aa" }}>
-        Open source · Crisp &amp; Chatwoot → Jira, Trello &amp; Linear
+        Open source · Crisp &amp; Chatwoot → Jira, Trello, Linear, GitHub, Slack &amp; Discord
       </div>
     </div>,
     size,
