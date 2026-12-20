@@ -95,7 +95,7 @@ function stripCache(config: typeof schema.automationDestinations.$inferSelect.co
 export interface DestinationView {
   id: string;
   enabled: boolean;
-  provider: "trello" | "jira" | "linear" | "github";
+  provider: "trello" | "jira" | "linear" | "github" | "slack" | "discord";
   connectionStatus: string;
   target: string;
   ok: number;
@@ -147,20 +147,25 @@ export async function automationOverview(orgId: string) {
       .limit(20);
 
     const destinations: DestinationView[] = dests.map((d) => {
-      const m = d.metadata as { defaults?: Record<string, string> };
+      const m = d.metadata as { defaults?: Record<string, string>; webhookName?: string };
+      const from = (n: number) => (n > 1 ? ` (P${n} and above)` : "");
       return {
         id: d.id,
         enabled: d.enabled,
         provider: d.config.kind,
         connectionStatus: d.connectionStatus,
         target:
-          d.config.kind === "trello"
-            ? `${m.defaults?.boardName ?? "Board"} › ${m.defaults?.listName ?? "List"}`
-            : d.config.kind === "jira"
-              ? `Project ${m.defaults?.projectName ?? d.config.projectKey} (${d.config.projectKey})`
-              : d.config.kind === "github"
-                ? `Repository ${d.config.owner}/${d.config.repo}${d.config.public ? " (public)" : ""}`
-                : `Team ${m.defaults?.teamName ?? "Linear"}${m.defaults?.projectName ? ` › ${m.defaults.projectName}` : ""}`,
+          d.config.kind === "slack"
+            ? `Channel #${m.defaults?.channelName ?? "?"}${from(d.config.minPriority)}`
+            : d.config.kind === "discord"
+              ? `${d.config.channelType === "forum" ? "Forum" : "Text"} channel via ${m.webhookName ?? "webhook"}${from(d.config.minPriority)}`
+              : d.config.kind === "trello"
+                ? `${m.defaults?.boardName ?? "Board"} › ${m.defaults?.listName ?? "List"}`
+                : d.config.kind === "jira"
+                  ? `Project ${m.defaults?.projectName ?? d.config.projectKey} (${d.config.projectKey})`
+                  : d.config.kind === "github"
+                    ? `Repository ${d.config.owner}/${d.config.repo}${d.config.public ? " (public)" : ""}`
+                    : `Team ${m.defaults?.teamName ?? "Linear"}${m.defaults?.projectName ? ` › ${m.defaults.projectName}` : ""}`,
         ok: counts.find((c) => c.destinationId === d.id && c.status === "ok")?.n ?? 0,
         failed: counts.find((c) => c.destinationId === d.id && c.status === "failed")?.n ?? 0,
       };

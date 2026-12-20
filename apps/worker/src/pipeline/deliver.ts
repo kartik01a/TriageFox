@@ -1,10 +1,16 @@
 import {
+  discordExternalId,
+  discordMessageUrl,
+  discordPostName,
+  discordTicketPayload,
   githubExternalId,
   JiraClient,
   linearFileMarkdown,
   linearPriority,
   markdownToAdf,
   type SafeDownloadOptions,
+  slackExternalId,
+  slackTicketMessage,
 } from "@triagefox/connectors";
 import { and, eq, schema, withOrg } from "@triagefox/db";
 import { type DeliverPayload, withLock } from "@triagefox/pipeline";
@@ -16,7 +22,15 @@ import {
 } from "@triagefox/shared";
 import { UnrecoverableError } from "bullmq";
 import { type Ctx, openCredentials, updateConnection } from "../rpc/context";
-import { githubClient, jiraAccessToken, linearClient, trello } from "../rpc/handlers";
+import {
+  discordHook,
+  githubClient,
+  jiraAccessToken,
+  linearClient,
+  slackClient,
+  trello,
+} from "../rpc/handlers";
+import { addLinkToChatMessages, chatTicket, isChatDestination } from "./chat";
 import {
   classify,
   dueIso,
@@ -137,6 +151,19 @@ export function createDeliver(deps: DeliverDeps) {
               .where(eq(schema.destinationTickets.id, row.id)),
           );
 
+        // A channel can be set to hear only about higher priorities (ADR 0020).
+        if (
+          (dest.config.kind === "slack" || dest.config.kind === "discord") &&
+          issue.priority < dest.config.minPriority
+        ) {
+          await mark({ status: "skipped", lastError: null });
+          await say(
+            "delivery_skipped",
+            `Not posted in ${where}: priority ${issue.priority} is below the channel's minimum (${dest.config.minPriority}).`,
+          );
+          return;
+        }
+
         if (connection.status !== "active") {
           await mark({ status: "failed", lastError: `${where} needs to be reconnected.` });
           await say(
@@ -183,6 +210,85 @@ export function createDeliver(deps: DeliverDeps) {
                   await say(
                     "attachment_linked",
                     `A file was too large to upload to Trello, so it was added as a link.`,
+                  );
+                }
+              }
+            };
+          } else if (dest.config.kind === "slack") {
+            const config = dest.config;
+            const client = await slackClient(ctx, connection);
+            const t = await chatTicket(ctx, p.orgId, issue, dest.id);
+            const posted = await client.post(config.channelId, slackTicketMessage(t));
+            const url = await client
+              .permalink(posted.channel, posted.ts)
+              .catch(() => `https://slack.com/app_redirect?channel=${posted.channel}`);
+            created = { id: slackExternalId(posted.channel, posted.ts), key: null, url };
+            afterCreate = async () => {
+              const files: { name: string; bytes: Uint8Array }[] = [];
+              const links: string[] = [];
+              for (const f of await filesFor(issue.attachmentIds, source, thread.sourceId)) {
+                try {
+                  const blob = await download(f.url);
+                  files.push({ name: f.name, bytes: new Uint8Array(await blob.arrayBuffer()) });
+                } catch (err) {
+                  if (isLinkable(err)) links.push(`[${f.name.replace(/[[\]()]/g, " ")}](${f.url})`);
+                }
+              }
+              await client.uploadToThread(posted.channel, posted.ts, files);
+              if (links.length)
+                await client.post(
+                  posted.channel,
+                  {
+                    text: "Files too large to upload",
+                    blocks: [
+                      {
+                        type: "markdown",
+                        text: `**Files too large to upload**\n\n${links.join("\n")}`,
+                      },
+                    ],
+                  },
+                  posted.ts,
+                );
+            };
+          } else if (dest.config.kind === "discord") {
+            const forum = dest.config.channelType === "forum";
+            const hook = await discordHook(ctx, connection);
+            const t = await chatTicket(ctx, p.orgId, issue, dest.id);
+            const msg = await hook.post(
+              discordTicketPayload(t, { withTitle: !forum }),
+              forum ? { threadName: discordPostName(t) } : {},
+            );
+            created = {
+              id: discordExternalId(msg),
+              key: null,
+              url: discordMessageUrl(
+                String(connection.metadata.guildId ?? ""),
+                msg.channelId,
+                msg.id,
+              ),
+            };
+            afterCreate = async () => {
+              // One file per message keeps each under Discord's upload limit.
+              for (const f of await filesFor(issue.attachmentIds, source, thread.sourceId)) {
+                const at = forum ? { threadId: msg.channelId } : {};
+                try {
+                  const blob = await download(f.url);
+                  await hook.post(
+                    {
+                      content: forum ? "" : `File from the customer for: ${t.title.slice(0, 150)}`,
+                    },
+                    {
+                      ...at,
+                      files: [{ name: f.name, bytes: new Uint8Array(await blob.arrayBuffer()) }],
+                    },
+                  );
+                } catch (err) {
+                  if (!isLinkable(err)) continue;
+                  await hook.post(
+                    {
+                      content: `File too large to upload: [${f.name.replace(/[[\]()]/g, " ")}](${f.url})`,
+                    },
+                    at,
                   );
                 }
               }
@@ -331,7 +437,9 @@ export function createDeliver(deps: DeliverDeps) {
             outcome === "auth"
               ? `${where} no longer accepts this connection.`
               : outcome === "gone"
-                ? `The ${where} board, list or project could not be found.`
+                ? isChatDestination(dest)
+                  ? `The ${where} channel could not be found, or TriageFox is no longer in it.`
+                  : `The ${where} board, list or project could not be found.`
                 : outcome === "invalid"
                   ? `${where} rejected the ticket.`
                   : `${where} did not respond after several tries.`;
@@ -356,11 +464,18 @@ export function createDeliver(deps: DeliverDeps) {
         });
         await say(
           "ticket_created",
-          created.key ? `Created ${where} issue ${created.key}.` : `Created a ${where} card.`,
+          isChatDestination(dest)
+            ? `Posted the ticket in ${where}.`
+            : created.key
+              ? `Created ${where} issue ${created.key}.`
+              : `Created a ${where} card.`,
           {
             url: created.url,
           },
         );
+        // Slack and Discord messages already posted for this issue get a link to the new ticket.
+        if (!isChatDestination(dest))
+          await addLinkToChatMessages(ctx, p.orgId, issue).catch(() => undefined);
         try {
           await afterCreate?.();
         } catch (err) {

@@ -2,7 +2,16 @@ export type FetchLike = typeof fetch;
 
 export class ProviderError extends Error {
   constructor(
-    readonly provider: "trello" | "jira" | "linear" | "github" | "crisp" | "chatwoot" | "openai",
+    readonly provider:
+      | "trello"
+      | "jira"
+      | "linear"
+      | "github"
+      | "slack"
+      | "discord"
+      | "crisp"
+      | "chatwoot"
+      | "openai",
     /** Our classification, independent of the provider's wording. */
     readonly kind: "auth" | "not_found" | "rate_limited" | "invalid" | "unavailable",
     message: string,

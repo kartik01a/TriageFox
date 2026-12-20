@@ -118,6 +118,36 @@ export const rpcMethods = {
     }),
     output: z.object({ labels: z.array(z.object({ name: z.string(), color: z.string() })) }),
   },
+  "slack.complete": {
+    input: z.object(orgConn),
+    output: z.object({ teamName: z.string() }),
+  },
+  "slack.listChannels": {
+    input: z.object(orgConn),
+    output: z.object({
+      channels: z.array(
+        z.object({
+          id: z.string(),
+          name: z.string(),
+          isPrivate: z.boolean(),
+          isMember: z.boolean(),
+        }),
+      ),
+    }),
+  },
+  "slack.useChannel": {
+    input: z.object({ ...orgConn, channelId: z.string().regex(/^[CG][A-Z0-9]{2,30}$/) }),
+    output: z.object({ id: z.string(), name: z.string(), isPrivate: z.boolean() }),
+  },
+  "discord.connect": {
+    input: z.object(orgConn),
+    // Never the webhook address: it is the secret.
+    output: z.object({ name: z.string(), channelType: z.enum(["forum", "text"]) }),
+  },
+  "destination.test": {
+    input: z.object(orgConn),
+    output: z.object({ sent: z.boolean() }),
+  },
   "chatwoot.connect": {
     input: z.object(orgConn),
     output: z.object({

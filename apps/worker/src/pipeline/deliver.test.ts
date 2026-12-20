@@ -56,6 +56,8 @@ async function world(
     typeLabels?: Record<string, string | null>;
     linear?: { stateId?: string; projectId?: string; typeLabels?: Record<string, string | null> };
     github?: { public?: boolean; typeLabels?: Record<string, string | null> };
+    slack?: { minPriority?: number };
+    discord?: { channelType?: "forum" | "text"; minPriority?: number };
     bodyMd?: string;
   } = {},
 ) {
@@ -111,6 +113,8 @@ async function world(
     jira?: { dest: string; conn: string };
     linear?: { dest: string; conn: string };
     github?: { dest: string; conn: string; installationId: string };
+    slack?: { dest: string; conn: string };
+    discord?: { dest: string; conn: string };
   } = { issue, thread };
   if (opts.trello) {
     const [conn] = await ins((tx) =>
@@ -264,8 +268,57 @@ async function world(
     );
     out.github = { dest: dest?.id ?? "", conn: conn?.id ?? "", installationId };
   }
+  for (const kind of ["slack", "discord"] as const) {
+    const o = opts[kind];
+    if (!o) continue;
+    const [conn] = await ins((tx) =>
+      tx
+        .insert(schema.connections)
+        .values({
+          orgId,
+          provider: kind,
+          authType: kind === "slack" ? "oauth" : "webhook",
+          status: "active",
+          metadata: kind === "discord" ? { guildId: "G1" } : { teamName: "Acme" },
+        })
+        .returning(),
+    );
+    const sealed = await sealCredentials(
+      ctx,
+      { orgId, id: conn?.id ?? "" },
+      kind === "slack" ? { botToken: "xoxb-1" } : { url: DISCORD_HOOK },
+    );
+    await ins((tx) =>
+      tx
+        .update(schema.connections)
+        .set({ credentialsSealed: sealed })
+        .where(eq(schema.connections.id, conn?.id ?? "")),
+    );
+    const minPriority = o.minPriority ?? 1;
+    const [dest] = await ins((tx) =>
+      tx
+        .insert(schema.automationDestinations)
+        .values({
+          orgId,
+          automationId: automation?.id ?? "",
+          connectionId: conn?.id ?? "",
+          config:
+            kind === "slack"
+              ? { kind, channelId: "C1", minPriority }
+              : {
+                  kind,
+                  channelType: (o as { channelType?: "forum" | "text" }).channelType ?? "forum",
+                  minPriority,
+                },
+        })
+        .returning(),
+    );
+    out[kind] = { dest: dest?.id ?? "", conn: conn?.id ?? "" };
+  }
   return out;
 }
+
+const DISCORD_HOOK = `https://discord.com/api/webhooks/123456789012345678/${"a".repeat(68)}`;
 
 const ticket = (issueId: string, destinationId: string) =>
   withOrg(db, orgId, (tx) =>
@@ -904,6 +957,164 @@ describe("GitHub delivery", () => {
     );
     expect(conn?.status).toBe("revoked");
     expect(revoked.some((r) => r.id === w.github?.conn)).toBe(true);
+  });
+});
+
+/** Fake Slack: posts get ts 1.1, permalinks, uploads to files.slack.com. */
+const slackOk: Route = ({ url }) => {
+  if (url.hostname === "files.slack.com") return { body: "OK" };
+  if (url.hostname !== "slack.com") return;
+  if (url.pathname === "/api/chat.postMessage")
+    return { body: { ok: true, channel: "C1", ts: "1.1" } };
+  if (url.pathname === "/api/chat.getPermalink")
+    return { body: { ok: true, permalink: "https://acme.slack.com/archives/C1/p11" } };
+  if (url.pathname === "/api/files.getUploadURLExternal")
+    return { body: { ok: true, upload_url: "https://files.slack.com/up/1", file_id: "F1" } };
+  return { body: { ok: true } };
+};
+const slackPosts = () =>
+  net.calls
+    .filter((c) => c.url.pathname === "/api/chat.postMessage")
+    .map((c) => JSON.parse(String(c.body)));
+/** Fake Discord webhook: a forum post T1 whose first message is M1. */
+const discordOk: Route = ({ url }) =>
+  url.hostname === "discord.com" ? { body: { id: "M1", channel_id: "T1" } } : undefined;
+const discordCalls = () => net.calls.filter((c) => c.url.hostname === "discord.com");
+
+describe("Slack and Discord delivery (ADR 0020)", () => {
+  const withFile = () => {
+    net.files.set("/ok.png", new Uint8Array([1, 2, 3]));
+    conversation = conv([
+      {
+        fingerprint: "f1",
+        timestamp: 1,
+        role: "customer",
+        kind: "file",
+        file: { name: "ok.png", url: "https://storage.crisp.chat/ok.png", mime: "image/png" },
+      },
+    ]);
+  };
+
+  it("posts one Slack message with the ticket and puts the screenshots in its thread", async () => {
+    net.reset();
+    net.routes.push(slackOk);
+    withFile();
+    const w = await world({ slack: {}, attachmentIds: ["f1"], dueDate: "2026-12-24" });
+    const p = { orgId, issueId: w.issue?.id ?? "", destinationId: w.slack?.dest ?? "" };
+    await deliver()(p);
+    await deliver()(p); // a retried job never posts twice
+    conversation = conv();
+
+    const posts = slackPosts();
+    expect(posts).toHaveLength(1);
+    expect(posts[0].channel).toBe("C1");
+    expect(posts[0].text).toBe("[P4 High · Bug] Checkout fails on Safari");
+    expect(JSON.stringify(posts[0].blocks)).toContain("Due 2026-12-24");
+    const done = net.calls.find((c) => c.url.pathname === "/api/files.completeUploadExternal");
+    expect(JSON.parse(String(done?.body))).toMatchObject({ channel_id: "C1", thread_ts: "1.1" });
+    expect(await ticket(p.issueId, p.destinationId)).toMatchObject({
+      status: "ok",
+      externalId: "C1/1.1",
+      url: "https://acme.slack.com/archives/C1/p11",
+    });
+    expect(await kinds(w.thread?.id ?? "")).toContain("ticket_created");
+  });
+
+  it("skips tickets below the channel's minimum priority, without calling Slack", async () => {
+    net.reset();
+    net.routes.push(slackOk);
+    const w = await world({ slack: { minPriority: 5 } });
+    const p = { orgId, issueId: w.issue?.id ?? "", destinationId: w.slack?.dest ?? "" };
+    await deliver()(p);
+    expect(net.calls).toHaveLength(0);
+    expect((await ticket(p.issueId, p.destinationId))?.status).toBe("skipped");
+    expect(await kinds(w.thread?.id ?? "")).toContain("delivery_skipped");
+  });
+
+  it("a removed Slack app pauses the connection; a channel the bot left marks the ticket broken", async () => {
+    net.reset();
+    net.routes.push(({ url }) =>
+      url.hostname === "slack.com" ? { body: { ok: false, error: "token_revoked" } } : undefined,
+    );
+    const w = await world({ slack: {} });
+    const p = { orgId, issueId: w.issue?.id ?? "", destinationId: w.slack?.dest ?? "" };
+    await deliver()(p);
+    const [conn] = await withOrg(db, orgId, (tx) =>
+      tx
+        .select()
+        .from(schema.connections)
+        .where(eq(schema.connections.id, w.slack?.conn ?? "")),
+    );
+    expect(conn?.status).toBe("revoked");
+
+    net.reset();
+    net.routes.push(({ url }) =>
+      url.hostname === "slack.com" ? { body: { ok: false, error: "not_in_channel" } } : undefined,
+    );
+    const w2 = await world({ slack: {} });
+    const p2 = { orgId, issueId: w2.issue?.id ?? "", destinationId: w2.slack?.dest ?? "" };
+    await deliver()(p2);
+    expect(await ticket(p2.issueId, p2.destinationId)).toMatchObject({
+      status: "broken",
+      lastError: "The Slack channel could not be found, or TriageFox is no longer in it.",
+    });
+  });
+
+  it("opens a Discord forum post named after the ticket, with the files inside it", async () => {
+    net.reset();
+    net.routes.push(discordOk);
+    withFile();
+    const w = await world({ discord: {}, attachmentIds: ["f1"] });
+    const p = { orgId, issueId: w.issue?.id ?? "", destinationId: w.discord?.dest ?? "" };
+    await deliver()(p);
+    conversation = conv();
+
+    const [post, file] = discordCalls();
+    const body = JSON.parse(String(post?.body));
+    expect(body.thread_name).toBe("[P4 High · Bug] Checkout fails on Safari");
+    expect(body.allowed_mentions).toEqual({ parse: [] });
+    expect(file?.url.searchParams.get("thread_id")).toBe("T1");
+    expect(file?.body).toBeInstanceOf(FormData);
+    expect(await ticket(p.issueId, p.destinationId)).toMatchObject({
+      status: "ok",
+      externalId: "T1/M1",
+      url: "https://discord.com/channels/G1/T1/M1",
+    });
+  });
+
+  it("in a Discord text channel, posts a message with the title and no post name", async () => {
+    net.reset();
+    net.routes.push(discordOk);
+    const w = await world({ discord: { channelType: "text" } });
+    await deliver()({ orgId, issueId: w.issue?.id ?? "", destinationId: w.discord?.dest ?? "" });
+    const body = JSON.parse(String(discordCalls()[0]?.body));
+    expect(body.thread_name).toBeUndefined();
+    expect(body.embeds[0].title).toBe("Checkout fails on Safari");
+  });
+
+  it("a deleted Discord webhook pauses the connection and tells the owner", async () => {
+    net.reset();
+    net.routes.push(({ url }) =>
+      url.hostname === "discord.com" ? { status: 404, body: { code: 10015 } } : undefined,
+    );
+    const w = await world({ discord: {} });
+    await deliver()({ orgId, issueId: w.issue?.id ?? "", destinationId: w.discord?.dest ?? "" });
+    expect(revoked.some((r) => r.id === w.discord?.conn)).toBe(true);
+  });
+
+  it("when the Jira issue arrives after the Slack message, the message gets its link", async () => {
+    net.reset();
+    net.routes.push(slackOk, jiraOk);
+    const w = await world({ slack: {}, jira: true });
+    const issueId = w.issue?.id ?? "";
+    await deliver()({ orgId, issueId, destinationId: w.slack?.dest ?? "" });
+    await deliver()({ orgId, issueId, destinationId: w.jira?.dest ?? "" });
+    const update = net.calls.find((c) => c.url.pathname === "/api/chat.update");
+    const body = JSON.parse(String(update?.body));
+    expect(body).toMatchObject({ channel: "C1", ts: "1.1" });
+    expect(JSON.stringify(body.blocks)).toContain(
+      "<https://x.atlassian.net/browse/TF-7|Jira TF-7>",
+    );
   });
 });
 

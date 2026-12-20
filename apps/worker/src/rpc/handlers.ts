@@ -1,8 +1,11 @@
 import { AiError } from "@triagefox/ai";
 import {
   CrispPluginClient,
+  type DiscordChannelType,
+  DiscordWebhook,
   exchangeJiraCode,
   exchangeLinearCode,
+  exchangeSlackCode,
   GitHubClient,
   githubInstallationToken,
   githubUserInstallations,
@@ -13,6 +16,7 @@ import {
   refreshJiraTokens,
   refreshLinearTokens,
   revokeLinearToken,
+  SlackClient,
   TrelloClient,
 } from "@triagefox/connectors";
 import { openSecret } from "@triagefox/crypto";
@@ -166,6 +170,49 @@ export async function githubClient(ctx: Ctx, c: Connection) {
   if (!installationId) throw new RpcError("invalid", "This GitHub connection is not set up.");
   const token = await githubInstallationToken(githubApp(ctx), String(installationId), ctx.fetch);
   return new GitHubClient({ token, fetch: ctx.fetch });
+}
+
+function slackApp(ctx: Ctx) {
+  const { SLACK_CLIENT_ID: clientId, SLACK_CLIENT_SECRET: clientSecret } = ctx.config;
+  if (!clientId || !clientSecret)
+    throw new RpcError("not_configured", "Slack is not configured on this server.");
+  return {
+    clientId,
+    clientSecret,
+    redirectUri: `${ctx.config.APP_URL}/api/connections/slack/callback`,
+  };
+}
+
+/** A client acting as the TriageFox bot in the customer's Slack workspace. */
+export async function slackClient(ctx: Ctx, c: Connection) {
+  const { botToken } = await openCredentials<{ botToken: string }>(ctx, c);
+  return new SlackClient({ token: botToken, fetch: ctx.fetch });
+}
+
+/** The customer's Discord channel webhook; its address is the secret, sealed like a token. */
+export async function discordHook(ctx: Ctx, c: Connection) {
+  const { url } = await openCredentials<{ url: string }>(ctx, c);
+  return new DiscordWebhook(url, ctx.fetch);
+}
+
+const TEST_TEXT = "TriageFox is connected. New tickets from your customer chats will appear here.";
+
+/** Sends the "TriageFox is connected" message to a Slack or Discord connection's channel. */
+async function sendTestMessage(ctx: Ctx, c: Connection) {
+  const d = (c.metadata.defaults ?? {}) as Record<string, unknown>;
+  if (c.provider === "slack") {
+    if (!d.channelId) throw new RpcError("invalid", "Choose a channel first.");
+    await (await slackClient(ctx, c)).post(String(d.channelId), {
+      text: TEST_TEXT,
+      blocks: [{ type: "section", text: { type: "plain_text", text: TEST_TEXT } }],
+    });
+    return;
+  }
+  const forum = d.channelType === "forum";
+  await (await discordHook(ctx, c)).post(
+    { content: TEST_TEXT },
+    forum ? { threadName: "TriageFox is connected" } : {},
+  );
 }
 
 export async function linearClient(ctx: Ctx, c: Connection) {
@@ -400,6 +447,130 @@ export function createHandlers(ctx: Ctx): RpcHandlers {
       }
     },
 
+    // ---- Slack ---------------------------------------------------------------------------
+    async "slack.complete"({ orgId, connectionId }) {
+      const c = await loadConnection(ctx, orgId, connectionId, "slack");
+      if (c.status !== "pending")
+        throw new RpcError("invalid", "This connection is already set up.");
+      try {
+        const { code } = await openCredentials<{ code: string }>(ctx, c);
+        const install = await exchangeSlackCode({ ...slackApp(ctx), code, fetch: ctx.fetch });
+        await updateConnection(ctx, c, {
+          credentialsSealed: await sealCredentials(ctx, c, { botToken: install.botToken }),
+          status: "active",
+          statusDetail: null,
+          lastVerifiedAt: new Date(),
+          metadata: {
+            ...c.metadata,
+            teamId: install.teamId,
+            teamName: install.teamName,
+            botUserId: install.botUserId,
+          },
+        });
+        return { teamName: install.teamName };
+      } catch (err) {
+        await deleteConnection(ctx, c); // the one-time code is spent either way
+        return failWith(ctx, c, "Slack", err);
+      }
+    },
+
+    async "slack.listChannels"({ orgId, connectionId }) {
+      const c = await loadConnection(ctx, orgId, connectionId, "slack");
+      try {
+        return { channels: await (await slackClient(ctx, c)).listChannels() };
+      } catch (err) {
+        return failWith(ctx, c, "Slack", err);
+      }
+    },
+
+    /** Checks the channel is one the bot can see, and joins it when public (needed to share files). */
+    async "slack.useChannel"({ orgId, connectionId, channelId }) {
+      const c = await loadConnection(ctx, orgId, connectionId, "slack");
+      try {
+        const client = await slackClient(ctx, c);
+        const channel = (await client.listChannels()).find((ch) => ch.id === channelId);
+        if (!channel) throw new RpcError("not_found", "That Slack channel was not found.");
+        if (!channel.isMember) {
+          if (channel.isPrivate)
+            throw new RpcError(
+              "invalid",
+              `Invite TriageFox to #${channel.name} first: type /invite @TriageFox in that channel.`,
+            );
+          await client.join(channel.id);
+        }
+        return { id: channel.id, name: channel.name, isPrivate: channel.isPrivate };
+      } catch (err) {
+        return failWith(ctx, c, "Slack", err);
+      }
+    },
+
+    // ---- Discord -------------------------------------------------------------------------
+    async "discord.connect"({ orgId, connectionId }) {
+      const c = await loadConnection(ctx, orgId, connectionId, "discord");
+      if (c.status !== "pending" || !c.credentialsSealed)
+        throw new RpcError("invalid", "This connection is already set up.");
+      let channelType: DiscordChannelType = "forum";
+      try {
+        const opened = await openCredentials<{ url: string; channelType: DiscordChannelType }>(
+          ctx,
+          c,
+        );
+        channelType = opened.channelType;
+        const hook = new DiscordWebhook(opened.url, ctx.fetch);
+        const info = await hook.info();
+        // The test message proves the address works and that the channel type is right: a forum
+        // refuses a message without a post name, and a text channel refuses one with it.
+        await hook.post(
+          { content: TEST_TEXT },
+          channelType === "forum" ? { threadName: "TriageFox is connected" } : {},
+        );
+        await updateConnection(ctx, c, {
+          status: "active",
+          statusDetail: null,
+          lastVerifiedAt: new Date(),
+          metadata: {
+            ...c.metadata,
+            guildId: info.guildId,
+            channelId: info.channelId,
+            webhookName: info.name,
+            channelType,
+            defaults: { channelType, minPriority: 1 },
+          },
+        });
+        return { name: info.name, channelType };
+      } catch (err) {
+        await deleteConnection(ctx, c);
+        if (err instanceof ProviderError && err.provider === "discord") {
+          if (err.kind === "auth" || err.kind === "not_found")
+            throw new RpcError(
+              "invalid",
+              "Discord does not recognise that webhook. Copy its address again.",
+            );
+          if (err.kind === "invalid")
+            throw new RpcError(
+              "invalid",
+              channelType === "forum"
+                ? "Discord refused a forum post. Is this a text channel? Choose “Text channel” and try again."
+                : "Discord refused the message. Is this a forum channel? Choose “Forum channel” and try again.",
+            );
+        }
+        return failWith(ctx, c, "Discord", err);
+      }
+    },
+
+    async "destination.test"({ orgId, connectionId }) {
+      const provider = await anyProvider(ctx, orgId, connectionId);
+      if (provider !== "slack" && provider !== "discord")
+        throw new RpcError("invalid", "Test messages are for Slack and Discord.");
+      const c = await loadConnection(ctx, orgId, connectionId, provider);
+      try {
+        await sendTestMessage(ctx, c);
+        return { sent: true };
+      } catch (err) {
+        return failWith(ctx, c, PROVIDER_LABEL[provider], err);
+      }
+    },
+
     async "github.listRepos"({ orgId, connectionId }) {
       const c = await loadConnection(ctx, orgId, connectionId, "github");
       try {
@@ -502,6 +673,10 @@ export function createHandlers(ctx: Ctx): RpcHandlers {
           await (await linearClient(ctx, c)).organization();
         } else if (c.provider === "github") {
           await (await githubClient(ctx, c)).listRepos();
+        } else if (c.provider === "slack") {
+          await (await slackClient(ctx, c)).authTest();
+        } else if (c.provider === "discord") {
+          await (await discordHook(ctx, c)).info();
         } else if (c.provider === "chatwoot") {
           await (await chatwootClient(ctx, c)).profile();
         } else {
@@ -609,6 +784,15 @@ export function createHandlers(ctx: Ctx): RpcHandlers {
           ctx.log.warn({ connectionId, err: (err as Error).message }, "linear token revoke failed");
         }
       }
+      if (c.provider === "slack" && c.credentialsSealed) {
+        try {
+          await (await slackClient(ctx, c)).revoke();
+          revoked = true;
+        } catch (err) {
+          ctx.log.warn({ connectionId, err: (err as Error).message }, "slack token revoke failed");
+        }
+      }
+      // Discord: the webhook belongs to the customer's server; we only forget its address.
       if (c.provider === "chatwoot" && c.credentialsSealed && c.metadata.webhookId) {
         // Remove our webhook from Chatwoot; the access token itself can only be reset by its owner.
         try {
@@ -629,7 +813,16 @@ export function createHandlers(ctx: Ctx): RpcHandlers {
 
 async function anyProvider(ctx: Ctx, orgId: string, connectionId: string) {
   // Provider is read from the row itself; loadConnection then re-checks it.
-  for (const p of ["trello", "jira", "linear", "github", "crisp", "chatwoot"] as const) {
+  for (const p of [
+    "trello",
+    "jira",
+    "linear",
+    "github",
+    "slack",
+    "discord",
+    "crisp",
+    "chatwoot",
+  ] as const) {
     try {
       await loadConnection(ctx, orgId, connectionId, p);
       return p;

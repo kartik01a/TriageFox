@@ -56,6 +56,18 @@ export type DestinationConfig =
       public: boolean;
       /** Label per ticket type, by name (ADR 0013): text, or null for none. Missing = the default name. */
       typeLabels?: Record<string, string | null>;
+    }
+  | {
+      kind: "slack";
+      channelId: string;
+      /** Tickets below this priority are not posted (ADR 0020). 1 = every ticket. */
+      minPriority: number;
+    }
+  | {
+      kind: "discord";
+      /** Forum: each ticket is a post, follow-ups inside it. Text: messages in the channel. */
+      channelType: "forum" | "text";
+      minPriority: number;
     };
 
 export interface LabelMap {
@@ -136,7 +148,7 @@ export const destinationTickets = pgTable(
     externalKey: text("external_key"),
     url: text("url"),
     status: text("status")
-      .$type<"pending" | "ok" | "failed" | "broken">()
+      .$type<"pending" | "ok" | "failed" | "broken" | "skipped">()
       .notNull()
       .default("pending"),
     lastError: text("last_error"),

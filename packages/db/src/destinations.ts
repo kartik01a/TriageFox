@@ -45,5 +45,16 @@ export function destinationConfigFromDefaults(
       public: !!d.public,
       ...(d.typeLabels ? { typeLabels: d.typeLabels as Record<string, string | null> } : {}),
     };
+  if (c.provider === "slack" && d.channelId)
+    return { kind: "slack", channelId: String(d.channelId), minPriority: minPriority(d) };
+  // Discord's channel type is fixed when connecting (the test message proves it).
+  if (c.provider === "discord" && (d.channelType === "forum" || d.channelType === "text"))
+    return { kind: "discord", channelType: d.channelType, minPriority: minPriority(d) };
   return null;
+}
+
+/** The lowest priority a channel destination posts, 1 (every ticket) to 5. */
+function minPriority(d: Record<string, unknown>) {
+  const n = Number(d.minPriority ?? 1);
+  return Number.isInteger(n) && n >= 1 && n <= 5 ? n : 1;
 }

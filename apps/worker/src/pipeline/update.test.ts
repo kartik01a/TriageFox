@@ -48,11 +48,14 @@ const run = () =>
 
 type Kind = "update" | "duplicate" | "resolved_in_chat";
 
+const DISCORD_HOOK = `https://discord.com/api/webhooks/123456789012345678/${"a".repeat(68)}`;
+
 /** An issue that already exists in Trello or Jira, plus an update waiting to be applied. */
 async function world(
-  tool: "trello" | "jira" | "linear" | "github",
+  tool: "trello" | "jira" | "linear" | "github" | "slack" | "discord",
   o: {
     public?: boolean;
+    channelType?: "forum" | "text";
     kind?: Kind;
     text?: string;
     newPriority?: number;
@@ -115,28 +118,36 @@ async function world(
         authType: tool === "trello" ? "token" : tool === "github" ? "github_app" : "oauth",
         status: "active",
         metadata:
-          tool === "trello"
-            ? { memberId: "ME" }
-            : tool === "github"
-              ? {
-                  installationId: String(Math.floor(Math.random() * 1e9)),
-                  botLogin: "triagefox[bot]",
-                }
-              : tool === "linear"
-                ? { appUserId: "APP" }
-                : { sites: [{ id: "CLOUD", name: "x", url: "https://x.atlassian.net" }] },
+          tool === "slack"
+            ? { teamName: "Acme" }
+            : tool === "discord"
+              ? { guildId: "G1" }
+              : tool === "trello"
+                ? { memberId: "ME" }
+                : tool === "github"
+                  ? {
+                      installationId: String(Math.floor(Math.random() * 1e9)),
+                      botLogin: "triagefox[bot]",
+                    }
+                  : tool === "linear"
+                    ? { appUserId: "APP" }
+                    : { sites: [{ id: "CLOUD", name: "x", url: "https://x.atlassian.net" }] },
       })
       .returning(),
   );
   const creds =
-    tool === "trello"
-      ? { token: "TOK" }
-      : {
-          accessToken: "A",
-          refreshToken: "R",
-          expiresAt: Date.now() + 3_600_000,
-          refreshedAt: Date.now(),
-        };
+    tool === "slack"
+      ? { botToken: "xoxb-1" }
+      : tool === "discord"
+        ? { url: DISCORD_HOOK }
+        : tool === "trello"
+          ? { token: "TOK" }
+          : {
+              accessToken: "A",
+              refreshToken: "R",
+              expiresAt: Date.now() + 3_600_000,
+              refreshedAt: Date.now(),
+            };
   const sealed = await sealCredentials(ctx, { orgId, id: conn?.id ?? "" }, creds);
   await ins((tx) =>
     tx
@@ -152,24 +163,28 @@ async function world(
         automationId: automation?.id ?? "",
         connectionId: conn?.id ?? "",
         config:
-          tool === "github"
-            ? { kind: "github", owner: "acme", repo: "app", public: !!o.public }
-            : tool === "linear"
-              ? { kind: "linear", teamId: "TEAM" }
-              : tool === "trello"
-                ? {
-                    kind: "trello",
-                    boardId: "B",
-                    listId: "L",
-                    labelIds: { priorities: { "3": "p3", "5": "p5" }, types: { bug: "tb" } },
-                  }
-                : {
-                    kind: "jira",
-                    cloudId: "CLOUD",
-                    projectKey: "TF",
-                    issueTypeMap: { bug: "10001" },
-                    priorityMap: { "5": "1", "3": "3" },
-                  },
+          tool === "slack"
+            ? { kind: "slack", channelId: "C1", minPriority: 1 }
+            : tool === "discord"
+              ? { kind: "discord", channelType: o.channelType ?? "forum", minPriority: 1 }
+              : tool === "github"
+                ? { kind: "github", owner: "acme", repo: "app", public: !!o.public }
+                : tool === "linear"
+                  ? { kind: "linear", teamId: "TEAM" }
+                  : tool === "trello"
+                    ? {
+                        kind: "trello",
+                        boardId: "B",
+                        listId: "L",
+                        labelIds: { priorities: { "3": "p3", "5": "p5" }, types: { bug: "tb" } },
+                      }
+                    : {
+                        kind: "jira",
+                        cloudId: "CLOUD",
+                        projectKey: "TF",
+                        issueTypeMap: { bug: "10001" },
+                        priorityMap: { "5": "1", "3": "3" },
+                      },
       })
       .returning(),
   );
@@ -182,13 +197,17 @@ async function world(
         destinationId: dest?.id ?? "",
         status: o.ticketStatus ?? "ok",
         externalId:
-          tool === "trello"
-            ? "card1"
-            : tool === "linear"
-              ? "ISS"
-              : tool === "github"
-                ? "acme/app#5"
-                : "10",
+          tool === "slack"
+            ? "C1/1.1"
+            : tool === "discord"
+              ? "T1/M1"
+              : tool === "trello"
+                ? "card1"
+                : tool === "linear"
+                  ? "ISS"
+                  : tool === "github"
+                    ? "acme/app#5"
+                    : "10",
         externalKey:
           tool === "jira"
             ? "TF-10"
@@ -198,13 +217,17 @@ async function world(
                 ? "#5"
                 : null,
         url:
-          tool === "github"
-            ? "https://github.com/acme/app/issues/5"
-            : tool === "trello"
-              ? "https://trello.com/c/abc"
-              : tool === "linear"
-                ? "https://linear.app/acme/issue/ACME-12"
-                : "https://x.atlassian.net/browse/TF-10",
+          tool === "slack"
+            ? "https://acme.slack.com/archives/C1/p11"
+            : tool === "discord"
+              ? "https://discord.com/channels/G1/T1/M1"
+              : tool === "github"
+                ? "https://github.com/acme/app/issues/5"
+                : tool === "trello"
+                  ? "https://trello.com/c/abc"
+                  : tool === "linear"
+                    ? "https://linear.app/acme/issue/ACME-12"
+                    : "https://x.atlassian.net/browse/TF-10",
         lastPushedAt: o.lastPushedAt ?? new Date(Date.now() - 60_000),
       })
       .returning(),
@@ -691,5 +714,93 @@ describe("GitHub follow-ups (ADR 0020)", () => {
     const w2 = await world("github");
     await run()(w2.p);
     expect(await kinds(w2.threadId)).toContain("update_failed");
+  });
+});
+
+describe("Slack and Discord follow-ups (ADR 0020)", () => {
+  const slack: Route = ({ url }) => {
+    if (url.hostname === "files.slack.com") return { body: "OK" };
+    if (url.hostname !== "slack.com") return;
+    if (url.pathname === "/api/files.getUploadURLExternal")
+      return { body: { ok: true, upload_url: "https://files.slack.com/up/1", file_id: "F1" } };
+    return { body: { ok: true, channel: "C1", ts: "2.2" } };
+  };
+  const json = (path: string) =>
+    net.calls.filter((c) => c.url.pathname === path).map((c) => JSON.parse(String(c.body)));
+
+  it("Slack: replies in the thread, adds the new screenshot there, and redraws the message", async () => {
+    net.reset();
+    net.routes.push(slack);
+    net.files.set("/new.png", new Uint8Array([1, 2]));
+    conversationFiles = [
+      { fingerprint: "f1", name: "new.png", url: "https://storage.crisp.chat/new.png" },
+    ];
+    const w = await world("slack", { newPriority: 5, attachmentIds: ["f1"] });
+    await withOrg(db, orgId, (tx) =>
+      tx.update(schema.issues).set({ priority: 5 }).where(eq(schema.issues.id, w.issueId)),
+    );
+    await run()(w.p);
+    await run()(w.p); // applied once only
+    conversationFiles = [];
+
+    const replies = json("/api/chat.postMessage");
+    expect(replies).toHaveLength(1);
+    expect(replies[0]).toMatchObject({ channel: "C1", thread_ts: "1.1" });
+    expect(JSON.stringify(replies[0].blocks)).toContain("It also fails on iPad.");
+    expect(json("/api/files.completeUploadExternal")[0]).toMatchObject({ thread_ts: "1.1" });
+    const [redraw] = json("/api/chat.update");
+    expect(redraw).toMatchObject({ channel: "C1", ts: "1.1" });
+    expect(redraw.text).toContain("P5 Critical");
+  });
+
+  it("Slack: a duplicate is a thread reply, never a new ticket (messages cannot be closed)", async () => {
+    net.reset();
+    net.routes.push(slack);
+    delivered.length = 0;
+    const w = await world("slack", { kind: "duplicate" });
+    await run()(w.p);
+    expect(delivered).toHaveLength(0);
+    expect(JSON.stringify(json("/api/chat.postMessage")[0].blocks)).toContain(
+      "Another customer reported this:",
+    );
+  });
+
+  it("Discord forum: replies inside the post and edits its first message", async () => {
+    net.reset();
+    net.routes.push(({ url }) =>
+      url.hostname === "discord.com" ? { body: { id: "M9", channel_id: "T1" } } : undefined,
+    );
+    const w = await world("discord");
+    await run()(w.p);
+    const calls = net.calls.filter((c) => c.url.hostname === "discord.com");
+    expect(calls[0]?.url.searchParams.get("thread_id")).toBe("T1");
+    expect(JSON.parse(String(calls[0]?.body)).allowed_mentions).toEqual({ parse: [] });
+    const edit = calls.find((c) => c.method === "PATCH");
+    expect(edit?.url.pathname).toMatch(/\/messages\/M1$/);
+    expect(edit?.url.searchParams.get("thread_id")).toBe("T1");
+  });
+
+  it("Discord text channel: a new message that links to the original", async () => {
+    net.reset();
+    net.routes.push(({ url }) =>
+      url.hostname === "discord.com" ? { body: { id: "M9", channel_id: "C1" } } : undefined,
+    );
+    const w = await world("discord", { channelType: "text" });
+    await run()(w.p);
+    const [post] = net.calls.filter((c) => c.url.hostname === "discord.com");
+    expect(post?.url.searchParams.get("thread_id")).toBeNull();
+    const embed = JSON.parse(String(post?.body)).embeds[0];
+    expect(embed.title).toBe("Update on: Checkout fails");
+    expect(embed.url).toBe("https://discord.com/channels/G1/T1/M1");
+  });
+
+  it("a deleted Discord message is reported, not recreated", async () => {
+    net.reset();
+    net.routes.push(({ url }) =>
+      url.hostname === "discord.com" ? { status: 404, body: { code: 10008 } } : undefined,
+    );
+    const w = await world("discord");
+    await run()(w.p);
+    expect(await kinds(w.threadId)).toContain("update_failed");
   });
 });

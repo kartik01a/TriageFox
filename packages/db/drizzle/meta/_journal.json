@@ -127,6 +127,13 @@
       "when": 1797760000000,
       "tag": "0017_github_slack_discord",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1797846400000,
+      "tag": "0018_skipped_tickets",
+      "breakpoints": true
     }
   ]
 }

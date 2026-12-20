@@ -1,11 +1,15 @@
 import {
+  discordReplyPayload,
   JiraClient,
   linearFileMarkdown,
   linearPriority,
   markdownToAdf,
   ProviderError,
+  parseDiscordExternalId,
   parseGitHubExternalId,
+  parseSlackExternalId,
   publicRepoSafe,
+  slackReplyMessage,
 } from "@triagefox/connectors";
 import { openSecret } from "@triagefox/crypto";
 import { and, eq, schema, withOrg } from "@triagefox/db";
@@ -13,7 +17,15 @@ import { type DeliverPayload, type UpdatePayload, withLock } from "@triagefox/pi
 import { PROVIDER_NAMES, type Priority, type TicketType } from "@triagefox/shared";
 import { UnrecoverableError } from "bullmq";
 import { openCredentials, updateConnection } from "../rpc/context";
-import { githubClient, jiraAccessToken, linearClient, trello } from "../rpc/handlers";
+import {
+  discordHook,
+  githubClient,
+  jiraAccessToken,
+  linearClient,
+  slackClient,
+  trello,
+} from "../rpc/handlers";
+import { redrawChatTicket } from "./chat";
 import type { DeliverDeps } from "./deliver";
 import {
   classify,
@@ -216,6 +228,82 @@ export function createUpdate(deps: UpdateDeps) {
                   "Someone edited the Trello card description, so it was left as it is.",
                 );
               }
+            };
+          } else if (dest.config.kind === "slack") {
+            // Messages cannot be closed, so a Slack ticket always counts as open (ADR 0020).
+            const client = await slackClient(ctx, connection);
+            const at = parseSlackExternalId(ticket.externalId as string);
+            await client.post(at.channel, slackReplyMessage(comment), at.ts);
+            await markApplied();
+            await say("ticket_updated", "Replied in the ticket's Slack thread.", {
+              url: ticket.url,
+            });
+            extras = async () => {
+              const files: { name: string; bytes: Uint8Array }[] = [];
+              for (const f of await filesFor(update.attachmentIds, source, thread.sourceId)) {
+                try {
+                  const blob = await download(f.url);
+                  files.push({ name: f.name, bytes: new Uint8Array(await blob.arrayBuffer()) });
+                } catch {
+                  /* too large or unsafe: the reply already says what the customer added */
+                }
+              }
+              await client.uploadToThread(at.channel, at.ts, files);
+              // Only TriageFox can edit its own message: no human-edit check is needed.
+              await redrawChatTicket(
+                ctx,
+                p.orgId,
+                issue,
+                dest,
+                connection,
+                ticket.externalId as string,
+              );
+            };
+          } else if (dest.config.kind === "discord") {
+            const forum = dest.config.channelType === "forum";
+            const hook = await discordHook(ctx, connection);
+            const at = parseDiscordExternalId(ticket.externalId as string);
+            // A forum post takes replies; a text channel gets a new message pointing to the original.
+            await hook.post(
+              discordReplyPayload(
+                comment,
+                forum ? undefined : { title: issue.title, url: ticket.url ?? "" },
+              ),
+              forum ? { threadId: at.channelId } : {},
+            );
+            await markApplied();
+            await say(
+              "ticket_updated",
+              forum ? "Replied in the ticket's Discord post." : "Posted an update in Discord.",
+              { url: ticket.url },
+            );
+            extras = async () => {
+              for (const f of await filesFor(update.attachmentIds, source, thread.sourceId)) {
+                try {
+                  const blob = await download(f.url);
+                  await hook.post(
+                    {
+                      content: forum
+                        ? ""
+                        : `New file from the customer for: ${issue.title.slice(0, 150)}`,
+                    },
+                    {
+                      ...(forum ? { threadId: at.channelId } : {}),
+                      files: [{ name: f.name, bytes: new Uint8Array(await blob.arrayBuffer()) }],
+                    },
+                  );
+                } catch {
+                  /* too large or unsafe */
+                }
+              }
+              await redrawChatTicket(
+                ctx,
+                p.orgId,
+                issue,
+                dest,
+                connection,
+                ticket.externalId as string,
+              );
             };
           } else if (dest.config.kind === "github") {
             const config = dest.config;

@@ -6,6 +6,8 @@ export const connectionProviders = [
   "jira",
   "linear",
   "github",
+  "slack",
+  "discord",
   "chatwoot",
 ] as const;
 export type ConnectionProvider = (typeof connectionProviders)[number];

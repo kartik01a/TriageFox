@@ -39,6 +39,7 @@ export const webEnvSchema = z.object({
   /** GitHub App (ADR 0020): its URL name and OAuth client id are public; the keys stay in the worker. */
   GITHUB_APP_SLUG: z.string().optional(),
   GITHUB_APP_CLIENT_ID: z.string().optional(),
+  SLACK_CLIENT_ID: z.string().optional(),
   /** Crisp plugin hook signing secret: lets the hook route verify that a delivery really came from Crisp. */
   CRISP_HOOK_SECRET: z.string().optional(),
   BETTER_AUTH_SECRET: z.string().min(32),
@@ -102,6 +103,8 @@ export const workerEnvSchema = z.object({
   GITHUB_APP_ID: z.string().optional(),
   GITHUB_APP_SLUG: z.string().optional(),
   GITHUB_APP_CLIENT_ID: z.string().optional(),
+  SLACK_CLIENT_ID: z.string().optional(),
+  SLACK_CLIENT_SECRET: z.string().optional(),
   GITHUB_APP_CLIENT_SECRET: z.string().optional(),
   GITHUB_APP_PRIVATE_KEY: z.string().optional(),
   /** Crisp plugin: token identifier + key (Marketplace → Tokens) and the plugin's own UUID. */
