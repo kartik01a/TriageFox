@@ -53,6 +53,7 @@ export const PROVIDER_NAMES = {
   trello: "Trello",
   jira: "Jira",
   linear: "Linear",
+  github: "GitHub",
   chatwoot: "Chatwoot",
 } as const;
 

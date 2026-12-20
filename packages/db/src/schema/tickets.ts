@@ -47,6 +47,15 @@ export type DestinationConfig =
       projectId?: string;
       /** Label per ticket type, by name (ADR 0013): text, or null for none. Missing = the type's own name. */
       typeLabels?: Record<string, string | null>;
+    }
+  | {
+      kind: "github";
+      owner: string;
+      repo: string;
+      /** The repo was public when chosen and the owner confirmed issues there are public (ADR 0020). */
+      public: boolean;
+      /** Label per ticket type, by name (ADR 0013): text, or null for none. Missing = the default name. */
+      typeLabels?: Record<string, string | null>;
     };
 
 export interface LabelMap {

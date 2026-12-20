@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { generateKeyPairSync, randomUUID } from "node:crypto";
 import type { CrispConversation } from "@triagefox/connectors";
 import { generateKeyPair, type PrivateKeyring } from "@triagefox/crypto";
 import { createDb, type Db, eq, schema, withOrg } from "@triagefox/db";
@@ -55,6 +55,8 @@ async function world(
     };
     typeLabels?: Record<string, string | null>;
     linear?: { stateId?: string; projectId?: string; typeLabels?: Record<string, string | null> };
+    github?: { public?: boolean; typeLabels?: Record<string, string | null> };
+    bodyMd?: string;
   } = {},
 ) {
   const ins = <T>(fn: (tx: Parameters<Parameters<typeof withOrg>[2]>[0]) => Promise<T>) =>
@@ -92,7 +94,7 @@ async function world(
         originThreadId: thread?.id ?? "",
         title: "Checkout fails on Safari",
         summary: "s",
-        bodyMd: "## Summary\nCannot pay.\n\n---\nType: Bug",
+        bodyMd: opts.bodyMd ?? "## Summary\nCannot pay.\n\n---\nType: Bug",
         type: "bug",
         priority: 4,
         confidence: 0.9,
@@ -108,6 +110,7 @@ async function world(
     trello?: { dest: string; conn: string };
     jira?: { dest: string; conn: string };
     linear?: { dest: string; conn: string };
+    github?: { dest: string; conn: string; installationId: string };
   } = { issue, thread };
   if (opts.trello) {
     const [conn] = await ins((tx) =>
@@ -226,6 +229,40 @@ async function world(
         .returning(),
     );
     out.linear = { dest: dest?.id ?? "", conn: conn?.id ?? "" };
+  }
+  if (opts.github) {
+    // A fresh installation id per world, so cached installation tokens never leak between tests.
+    const installationId = String(Math.floor(Math.random() * 1e9));
+    const [conn] = await ins((tx) =>
+      tx
+        .insert(schema.connections)
+        .values({
+          orgId,
+          provider: "github",
+          authType: "github_app",
+          status: "active",
+          metadata: { installationId, account: "acme", botLogin: "triagefox[bot]" },
+        })
+        .returning(),
+    );
+    const [dest] = await ins((tx) =>
+      tx
+        .insert(schema.automationDestinations)
+        .values({
+          orgId,
+          automationId: automation?.id ?? "",
+          connectionId: conn?.id ?? "",
+          config: {
+            kind: "github",
+            owner: "acme",
+            repo: "app",
+            public: !!opts.github?.public,
+            ...(opts.github?.typeLabels ? { typeLabels: opts.github.typeLabels } : {}),
+          },
+        })
+        .returning(),
+    );
+    out.github = { dest: dest?.id ?? "", conn: conn?.id ?? "", installationId };
   }
   return out;
 }
@@ -372,6 +409,13 @@ beforeAll(async () => {
       ATLASSIAN_CLIENT_SECRET: "secret",
       LINEAR_CLIENT_ID: "lid",
       LINEAR_CLIENT_SECRET: "lsecret",
+      GITHUB_APP_ID: "1",
+      GITHUB_APP_SLUG: "triagefox",
+      GITHUB_APP_CLIENT_ID: "Iv1.x",
+      GITHUB_APP_CLIENT_SECRET: "gsecret",
+      GITHUB_APP_PRIVATE_KEY: generateKeyPairSync("rsa", { modulusLength: 2048 })
+        .privateKey.export({ type: "pkcs1", format: "pem" })
+        .toString(),
       APP_URL: "http://localhost:3000",
     } as Ctx["config"],
   };
@@ -755,6 +799,111 @@ describe("Linear delivery", () => {
     );
     expect(conn?.status).toBe("revoked");
     expect(revoked.some((r) => r.id === w.linear?.conn)).toBe(true);
+  });
+});
+
+/** Fake GitHub: installation tokens, a repo that already has a "bug" label, and issue #5. */
+const githubOk =
+  (opts: { uninstalled?: boolean } = {}): Route =>
+  ({ method, url }) => {
+    if (url.hostname !== "api.github.com") return;
+    if (url.pathname.endsWith("/access_tokens"))
+      return opts.uninstalled
+        ? { status: 404, body: { message: "Not Found" } }
+        : {
+            status: 201,
+            body: { token: "ghs_x", expires_at: new Date(Date.now() + 3_600_000).toISOString() },
+          };
+    if (method === "GET" && url.pathname === "/repos/acme/app/labels")
+      return { body: [{ name: "bug", color: "d73a4a" }] };
+    if (method === "POST" && url.pathname === "/repos/acme/app/labels")
+      return { status: 201, body: {} };
+    if (method === "POST" && url.pathname === "/repos/acme/app/issues")
+      return { status: 201, body: { number: 5, html_url: "https://github.com/acme/app/issues/5" } };
+    return { body: {} };
+  };
+const githubCreate = () =>
+  JSON.parse(
+    String(
+      net.calls.find((c) => c.method === "POST" && c.url.pathname === "/repos/acme/app/issues")
+        ?.body,
+    ),
+  ) as { title: string; body: string; labels: string[] };
+
+describe("GitHub delivery", () => {
+  it("creates one issue with type and priority labels, the due date and a note about files (ADR 0020)", async () => {
+    net.reset();
+    net.routes.push(githubOk());
+    const w = await world({ github: {}, dueDate: "2026-12-04", attachmentIds: ["f1", "f2"] });
+    const p = { orgId, issueId: w.issue?.id ?? "", destinationId: w.github?.dest ?? "" };
+    await deliver()(p);
+    await deliver()(p); // a retried job never creates a second issue
+
+    expect(net.count("POST", /^\/repos\/acme\/app\/issues$/)).toBe(1);
+    const input = githubCreate();
+    expect(input.title).toBe("Checkout fails on Safari");
+    expect(input.labels).toEqual(["bug", "P4 High"]);
+    // "bug" already existed; only the priority label was created, with our colour.
+    const made = net.calls.filter(
+      (c) => c.method === "POST" && c.url.pathname === "/repos/acme/app/labels",
+    );
+    expect(made.map((c) => JSON.parse(String(c.body)).name)).toEqual(["P4 High"]);
+    expect(input.body).toContain("**Due date the customer asked for:** 2026-12-04");
+    expect(input.body).toContain("The customer attached 2 files in the conversation.");
+    expect(await ticket(p.issueId, p.destinationId)).toMatchObject({
+      status: "ok",
+      externalId: "acme/app#5",
+      externalKey: "#5",
+      url: "https://github.com/acme/app/issues/5",
+    });
+  });
+
+  it("never puts a customer's name or the conversation link in a public repo", async () => {
+    net.reset();
+    net.routes.push(githubOk());
+    const bodyMd =
+      "## Summary\nCannot pay.\n\n---\nType: Bug\nReported by Jane Doe\nSource: https://app.crisp.chat/website/w/inbox/sess/\nCreated by TriageFox";
+    const w = await world({ github: { public: true }, bodyMd, attachmentIds: ["f1"] });
+    await deliver()({ orgId, issueId: w.issue?.id ?? "", destinationId: w.github?.dest ?? "" });
+    const { body } = githubCreate();
+    expect(body).not.toContain("Jane");
+    expect(body).not.toContain("crisp.chat");
+    expect(body).toContain("Reported by a customer");
+    expect(body).toContain("The customer attached 1 file in the conversation.");
+
+    // In a private repo the same ticket keeps the link, and the file note points to it.
+    net.reset();
+    net.routes.push(githubOk());
+    const w2 = await world({ github: {}, bodyMd, attachmentIds: ["f1"] });
+    await deliver()({ orgId, issueId: w2.issue?.id ?? "", destinationId: w2.github?.dest ?? "" });
+    expect(githubCreate().body).toContain(
+      "See them in the [conversation](https://app.crisp.chat/website/w/inbox/sess/)",
+    );
+  });
+
+  it("uses the customer's type label, or none", async () => {
+    net.reset();
+    net.routes.push(githubOk());
+    const w = await world({ github: { typeLabels: { bug: null } } });
+    await deliver()({ orgId, issueId: w.issue?.id ?? "", destinationId: w.github?.dest ?? "" });
+    expect(githubCreate().labels).toEqual(["P4 High"]);
+  });
+
+  it("an uninstalled app pauses the GitHub connection and tells the owner", async () => {
+    net.reset();
+    net.routes.push(githubOk({ uninstalled: true }));
+    const w = await world({ github: {} });
+    const p = { orgId, issueId: w.issue?.id ?? "", destinationId: w.github?.dest ?? "" };
+    await deliver()(p);
+    expect((await ticket(p.issueId, p.destinationId))?.status).toBe("failed");
+    const [conn] = await withOrg(db, orgId, (tx) =>
+      tx
+        .select()
+        .from(schema.connections)
+        .where(eq(schema.connections.id, w.github?.conn ?? "")),
+    );
+    expect(conn?.status).toBe("revoked");
+    expect(revoked.some((r) => r.id === w.github?.conn)).toBe(true);
   });
 });
 

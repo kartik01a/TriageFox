@@ -1,7 +1,11 @@
 import {
   type ChatConversation,
   type ChatMessage,
+  GITHUB_PRIORITY_COLORS,
+  type GitHubClient,
+  githubFilesNote,
   type LinearClient,
+  publicRepoSafe,
   ProviderError,
   type SafeDownloadOptions,
   safeDownload,
@@ -242,4 +246,80 @@ export function fileTools(deps: FileDeps) {
       return new Response(d.stream, { headers: { "content-type": d.contentType } }).blob();
     },
   };
+}
+
+// ---- GitHub (ADR 0020) ----------------------------------------------------------------------
+export type GitHubConfig = Extract<Destination["config"], { kind: "github" }>;
+
+/** GitHub's own default names where they exist (`bug`, `enhancement`); otherwise our type names. */
+const GITHUB_TYPE_LABEL: Record<TicketType, string> = {
+  bug: "bug",
+  ui_ux: "UI/UX",
+  feature: "enhancement",
+  improvement: "enhancement",
+  performance: "performance",
+  infra: "infra",
+  security: "security",
+  data: "data",
+};
+const GITHUB_TYPE_COLOR: Record<TicketType, string> = {
+  bug: "d73a4a",
+  ui_ux: "c5def5",
+  feature: "a2eeef",
+  improvement: "a2eeef",
+  performance: "bfd4f2",
+  infra: "5319e7",
+  security: "b60205",
+  data: "d4c5f9",
+};
+
+/** The type label: the customer's choice (ADR 0013), or the default name. Null means none. */
+export function githubTypeLabel(config: GitHubConfig, type: TicketType): string | null {
+  if (config.typeLabels && Object.hasOwn(config.typeLabels, type))
+    return config.typeLabels[type] ?? null;
+  return GITHUB_TYPE_LABEL[type];
+}
+
+const isPriorityLabel = (name: string) => /^P[1-5] [A-Za-z]+$/.test(name);
+
+/** Makes sure the issue's labels exist in the repo (with our colours when we create them). */
+export async function ensureGitHubLabels(
+  client: GitHubClient,
+  config: GitHubConfig,
+  priority: Priority,
+  type: TicketType,
+): Promise<string[]> {
+  const typeLabel = githubTypeLabel(config, type);
+  const wanted = [
+    ...(typeLabel ? [{ name: typeLabel, color: GITHUB_TYPE_COLOR[type] }] : []),
+    { name: priorityLabelName(priority), color: GITHUB_PRIORITY_COLORS[priority] ?? "ededed" },
+  ];
+  const existing = await client.listLabels(config.owner, config.repo);
+  for (const w of wanted)
+    if (!existing.some((l) => l.name.toLowerCase() === w.name.toLowerCase()))
+      await client.createLabel(config.owner, config.repo, w);
+  return wanted.map((w) => w.name);
+}
+
+/** The issue's labels with the priority label swapped for a new one. */
+export function swapGitHubPriority(labels: string[], priority: Priority) {
+  return [...labels.filter((l) => !isPriorityLabel(l)), priorityLabelName(priority)];
+}
+
+/**
+ * The issue description: the ticket body, the requested due date (GitHub has no field for it), and a
+ * note about the customer's files (GitHub has no API to attach them). In a public repo, names and the
+ * conversation link are removed (ADR 0020).
+ */
+export function githubBody(
+  issue: { bodyMd: string; dueDate: string | null; attachmentIds: string[] },
+  config: GitHubConfig,
+) {
+  const source = /^Source: (\S+)$/m.exec(issue.bodyMd)?.[1];
+  const extra = [
+    issue.dueDate ? `**Due date the customer asked for:** ${issue.dueDate}` : "",
+    githubFilesNote(issue.attachmentIds.length, config.public ? undefined : source),
+  ].filter(Boolean);
+  const body = extra.length ? `${issue.bodyMd}\n\n${extra.join("\n\n")}` : issue.bodyMd;
+  return (config.public ? publicRepoSafe(body) : body).slice(0, 60_000);
 }

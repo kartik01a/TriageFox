@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { generateKeyPairSync, randomUUID } from "node:crypto";
 import { generateKeyPair, type PrivateKeyring, sealSecret } from "@triagefox/crypto";
 import { createDb, type Db, eq, schema, withOrg } from "@triagefox/db";
 import type { DeliverPayload } from "@triagefox/pipeline";
@@ -50,8 +50,9 @@ type Kind = "update" | "duplicate" | "resolved_in_chat";
 
 /** An issue that already exists in Trello or Jira, plus an update waiting to be applied. */
 async function world(
-  tool: "trello" | "jira" | "linear",
+  tool: "trello" | "jira" | "linear" | "github",
   o: {
+    public?: boolean;
     kind?: Kind;
     text?: string;
     newPriority?: number;
@@ -111,14 +112,19 @@ async function world(
       .values({
         orgId,
         provider: tool,
-        authType: tool === "trello" ? "token" : "oauth",
+        authType: tool === "trello" ? "token" : tool === "github" ? "github_app" : "oauth",
         status: "active",
         metadata:
           tool === "trello"
             ? { memberId: "ME" }
-            : tool === "linear"
-              ? { appUserId: "APP" }
-              : { sites: [{ id: "CLOUD", name: "x", url: "https://x.atlassian.net" }] },
+            : tool === "github"
+              ? {
+                  installationId: String(Math.floor(Math.random() * 1e9)),
+                  botLogin: "triagefox[bot]",
+                }
+              : tool === "linear"
+                ? { appUserId: "APP" }
+                : { sites: [{ id: "CLOUD", name: "x", url: "https://x.atlassian.net" }] },
       })
       .returning(),
   );
@@ -146,22 +152,24 @@ async function world(
         automationId: automation?.id ?? "",
         connectionId: conn?.id ?? "",
         config:
-          tool === "linear"
-            ? { kind: "linear", teamId: "TEAM" }
-            : tool === "trello"
-              ? {
-                  kind: "trello",
-                  boardId: "B",
-                  listId: "L",
-                  labelIds: { priorities: { "3": "p3", "5": "p5" }, types: { bug: "tb" } },
-                }
-              : {
-                  kind: "jira",
-                  cloudId: "CLOUD",
-                  projectKey: "TF",
-                  issueTypeMap: { bug: "10001" },
-                  priorityMap: { "5": "1", "3": "3" },
-                },
+          tool === "github"
+            ? { kind: "github", owner: "acme", repo: "app", public: !!o.public }
+            : tool === "linear"
+              ? { kind: "linear", teamId: "TEAM" }
+              : tool === "trello"
+                ? {
+                    kind: "trello",
+                    boardId: "B",
+                    listId: "L",
+                    labelIds: { priorities: { "3": "p3", "5": "p5" }, types: { bug: "tb" } },
+                  }
+                : {
+                    kind: "jira",
+                    cloudId: "CLOUD",
+                    projectKey: "TF",
+                    issueTypeMap: { bug: "10001" },
+                    priorityMap: { "5": "1", "3": "3" },
+                  },
       })
       .returning(),
   );
@@ -173,14 +181,30 @@ async function world(
         issueId: issue?.id ?? "",
         destinationId: dest?.id ?? "",
         status: o.ticketStatus ?? "ok",
-        externalId: tool === "trello" ? "card1" : tool === "linear" ? "ISS" : "10",
-        externalKey: tool === "jira" ? "TF-10" : tool === "linear" ? "ACME-12" : null,
-        url:
+        externalId:
           tool === "trello"
-            ? "https://trello.com/c/abc"
+            ? "card1"
             : tool === "linear"
-              ? "https://linear.app/acme/issue/ACME-12"
-              : "https://x.atlassian.net/browse/TF-10",
+              ? "ISS"
+              : tool === "github"
+                ? "acme/app#5"
+                : "10",
+        externalKey:
+          tool === "jira"
+            ? "TF-10"
+            : tool === "linear"
+              ? "ACME-12"
+              : tool === "github"
+                ? "#5"
+                : null,
+        url:
+          tool === "github"
+            ? "https://github.com/acme/app/issues/5"
+            : tool === "trello"
+              ? "https://trello.com/c/abc"
+              : tool === "linear"
+                ? "https://linear.app/acme/issue/ACME-12"
+                : "https://x.atlassian.net/browse/TF-10",
         lastPushedAt: o.lastPushedAt ?? new Date(Date.now() - 60_000),
       })
       .returning(),
@@ -304,6 +328,13 @@ beforeAll(async () => {
       ATLASSIAN_CLIENT_SECRET: "secret",
       LINEAR_CLIENT_ID: "lid",
       LINEAR_CLIENT_SECRET: "lsecret",
+      GITHUB_APP_ID: "1",
+      GITHUB_APP_SLUG: "triagefox",
+      GITHUB_APP_CLIENT_ID: "Iv1.x",
+      GITHUB_APP_CLIENT_SECRET: "gsecret",
+      GITHUB_APP_PRIVATE_KEY: generateKeyPairSync("rsa", { modulusLength: 2048 })
+        .privateKey.export({ type: "pkcs1", format: "pem" })
+        .toString(),
       APP_URL: "http://localhost:3000",
     } as Ctx["config"],
   };
@@ -560,6 +591,104 @@ describe("Linear follow-ups", () => {
         : undefined,
     );
     const w2 = await world("linear");
+    await run()(w2.p);
+    expect(await kinds(w2.threadId)).toContain("update_failed");
+  });
+});
+
+/** Fake GitHub: tokens, issue #5 (open or closed, its labels), and who last edited its description. */
+const githubBase =
+  (o: { closed?: boolean; editor?: string | null; gone?: boolean; movedTo?: string } = {}): Route =>
+  ({ method, url }) => {
+    if (url.hostname !== "api.github.com") return;
+    if (url.pathname.endsWith("/access_tokens"))
+      return {
+        status: 201,
+        body: { token: "ghs_x", expires_at: new Date(Date.now() + 3_600_000).toISOString() },
+      };
+    if (method === "GET" && url.pathname === "/repos/acme/app/issues/5")
+      return o.gone
+        ? { status: 404, body: { message: "Not Found" } }
+        : {
+            body: {
+              number: 5,
+              html_url: o.movedTo ?? "https://github.com/acme/app/issues/5",
+              state: o.closed ? "closed" : "open",
+              body: "x",
+              labels: [{ name: "bug" }, { name: "P3 Medium" }, { name: "needs-design" }],
+            },
+          };
+    if (method === "GET" && url.pathname === "/repos/acme/app/labels")
+      return { body: [{ name: "bug", color: "d73a4a" }] };
+    if (method === "POST" && url.pathname === "/graphql")
+      return {
+        body: {
+          data: {
+            repository: {
+              issue: {
+                lastEditedAt: o.editor ? new Date().toISOString() : null,
+                editor: o.editor ? { login: o.editor } : null,
+              },
+            },
+          },
+        },
+      };
+    return { body: {} };
+  };
+
+describe("GitHub follow-ups (ADR 0020)", () => {
+  it("comments, swaps the priority label, and refreshes the description", async () => {
+    net.reset();
+    net.routes.push(githubBase({ editor: "triagefox[bot]" })); // our own earlier edit
+    const w = await world("github", { newPriority: 5, attachmentIds: ["f1"] });
+    await run()(w.p);
+    const [comment] = bodies("POST", /^\/repos\/acme\/app\/issues\/5\/comments$/);
+    expect(comment.body).toContain("It also fails on iPad.");
+    expect(comment.body).toContain("The customer attached 1 file in the conversation.");
+    const patches = bodies("PATCH", /^\/repos\/acme\/app\/issues\/5$/);
+    // The old priority label goes, other labels stay.
+    expect(patches).toContainEqual({ labels: ["bug", "needs-design", "P5 Critical"] });
+    expect(patches.some((x) => typeof x.body === "string")).toBe(true);
+  });
+
+  it("keeps a teammate's description edit", async () => {
+    net.reset();
+    net.routes.push(githubBase({ editor: "jane" }));
+    const w = await world("github");
+    await run()(w.p);
+    expect(bodies("PATCH", /issues\/5$/).some((x) => typeof x.body === "string")).toBe(false);
+    expect(await kinds(w.threadId)).toContain("description_kept");
+  });
+
+  it("in a public repo, a duplicate's comment never names the customer", async () => {
+    net.reset();
+    net.routes.push(githubBase());
+    const w = await world("github", { public: true, kind: "duplicate" });
+    await withOrg(db, orgId, (tx) =>
+      tx
+        .update(schema.issueUpdates)
+        .set({ customerRef: "Jane Doe" })
+        .where(eq(schema.issueUpdates.id, w.p.updateId)),
+    );
+    await run()(w.p);
+    const [comment] = bodies("POST", /comments$/);
+    expect(comment.body).not.toContain("Jane");
+    expect(comment.body).toContain("Another customer reported this:");
+  });
+
+  it("a duplicate of a closed issue opens a new ticket; a deleted one is reported", async () => {
+    net.reset();
+    net.routes.push(githubBase({ closed: true }));
+    delivered.length = 0;
+    const w = await world("github", { kind: "duplicate" });
+    await run()(w.p);
+    expect(bodies("POST", /comments$/)).toHaveLength(0);
+    expect(delivered).toHaveLength(1);
+    expect(await kinds(w.threadId)).toContain("regression");
+
+    net.reset();
+    net.routes.push(githubBase({ gone: true }));
+    const w2 = await world("github");
     await run()(w2.p);
     expect(await kinds(w2.threadId)).toContain("update_failed");
   });

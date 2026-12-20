@@ -120,6 +120,13 @@
       "when": 1796636400000,
       "tag": "0016_crisp_link_codes",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1797760000000,
+      "tag": "0017_github_slack_discord",
+      "breakpoints": true
     }
   ]
 }

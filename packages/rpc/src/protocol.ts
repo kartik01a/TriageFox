@@ -91,6 +91,33 @@ export const rpcMethods = {
       labels: z.array(z.object({ id: z.string(), name: z.string(), color: z.string().nullable() })),
     }),
   },
+  "github.complete": {
+    input: z.object(orgConn),
+    output: z.object({ account: z.string(), accountType: z.string() }),
+  },
+  "github.listRepos": {
+    input: z.object(orgConn),
+    output: z.object({
+      repos: z.array(
+        z.object({
+          owner: z.string(),
+          name: z.string(),
+          fullName: z.string(),
+          private: z.boolean(),
+          hasIssues: z.boolean(),
+          archived: z.boolean(),
+        }),
+      ),
+    }),
+  },
+  "github.listLabels": {
+    input: z.object({
+      ...orgConn,
+      owner: z.string().min(1).max(100),
+      repo: z.string().min(1).max(100),
+    }),
+    output: z.object({ labels: z.array(z.object({ name: z.string(), color: z.string() })) }),
+  },
   "chatwoot.connect": {
     input: z.object(orgConn),
     output: z.object({

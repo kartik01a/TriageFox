@@ -36,5 +36,14 @@ export function destinationConfigFromDefaults(
       ...(d.projectId ? { projectId: String(d.projectId) } : {}),
       ...(d.typeLabels ? { typeLabels: d.typeLabels as Record<string, string | null> } : {}),
     };
+  // A public repository is usable only once the owner has confirmed its issues are public (ADR 0020).
+  if (c.provider === "github" && d.owner && d.repo && (!d.public || d.publicConfirmed))
+    return {
+      kind: "github",
+      owner: String(d.owner),
+      repo: String(d.repo),
+      public: !!d.public,
+      ...(d.typeLabels ? { typeLabels: d.typeLabels as Record<string, string | null> } : {}),
+    };
   return null;
 }

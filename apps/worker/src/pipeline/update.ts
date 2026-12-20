@@ -1,5 +1,7 @@
 import {
   JiraClient,
+  parseGitHubExternalId,
+  publicRepoSafe,
   linearFileMarkdown,
   linearPriority,
   markdownToAdf,
@@ -11,13 +13,16 @@ import { type DeliverPayload, type UpdatePayload, withLock } from "@triagefox/pi
 import { PROVIDER_NAMES, type Priority, type TicketType } from "@triagefox/shared";
 import { UnrecoverableError } from "bullmq";
 import { openCredentials, updateConnection } from "../rpc/context";
-import { jiraAccessToken, linearClient, trello } from "../rpc/handlers";
+import { githubClient, jiraAccessToken, linearClient, trello } from "../rpc/handlers";
 import type { DeliverDeps } from "./deliver";
 import {
   classify,
   dueIso,
+  ensureGitHubLabels,
   ensureTrelloLabels,
   fileTools,
+  githubBody,
+  swapGitHubPriority,
   isLinkable,
   type JiraConfig,
   type TrelloConfig,
@@ -209,6 +214,76 @@ export function createUpdate(deps: UpdateDeps) {
                 await say(
                   "description_kept",
                   "Someone edited the Trello card description, so it was left as it is.",
+                );
+              }
+            };
+          } else if (dest.config.kind === "github") {
+            const config = dest.config;
+            const client = await githubClient(ctx, connection);
+            let at = parseGitHubExternalId(ticket.externalId as string);
+            const current = await client.getIssue(at.owner, at.name, at.number);
+            if (!current) throw new ProviderError("github", "not_found", "github issue is gone");
+            if (current.repo !== `${at.owner}/${at.name}` || current.number !== at.number) {
+              // Transferred to another repository: follow it from now on.
+              const moved = `${current.repo}#${current.number}`;
+              await withOrg(ctx.db, p.orgId, (tx) =>
+                tx
+                  .update(schema.destinationTickets)
+                  .set({ externalId: moved, externalKey: `#${current.number}`, url: current.url })
+                  .where(eq(schema.destinationTickets.id, ticket.id)),
+              );
+              at = parseGitHubExternalId(moved);
+            }
+            if (update.kind === "duplicate" && current.closed) {
+              await regression(issue, current.url, update, comment, "GitHub");
+              await markApplied();
+              return;
+            }
+            const files = update.attachmentIds.length;
+            let ghComment = config.public
+              ? publicRepoSafe(`**${HEADINGS[update.kind]}**\n\n${text.text}`)
+              : comment;
+            if (files)
+              ghComment += `\n\n_The customer attached ${files === 1 ? "1 file" : `${files} files`} in the conversation._`;
+            if (update.newDueDate)
+              ghComment += `\n\n**Due date the customer asked for:** ${update.newDueDate}`;
+            await client.addComment(at.owner, at.name, at.number, ghComment);
+            await markApplied();
+            await say("ticket_updated", `Added a comment to GitHub issue #${at.number}.`, {
+              url: current.url,
+            });
+
+            extras = async () => {
+              if (update.newPriority) {
+                await ensureGitHubLabels(
+                  client,
+                  config,
+                  update.newPriority as Priority,
+                  issue.type as TicketType,
+                );
+                const labels = swapGitHubPriority(current.labels, update.newPriority as Priority);
+                await client.updateIssue(at.owner, at.name, at.number, { labels });
+              }
+              if (update.kind === "resolved_in_chat") return;
+              const bot = String(connection.metadata.botLogin ?? "");
+              if (
+                !(await humanEdited(
+                  async () => {
+                    const e = await client.lastBodyEdit(at.owner, at.name, at.number);
+                    return e ? [e] : [];
+                  },
+                  (e) => e.login !== bot,
+                  ticket.lastPushedAt,
+                ))
+              ) {
+                await client.updateIssue(at.owner, at.name, at.number, {
+                  body: githubBody(issue, config),
+                });
+                await touch(ticket.id);
+              } else {
+                await say(
+                  "description_kept",
+                  "Someone edited the GitHub issue description, so it was left as it is.",
                 );
               }
             };

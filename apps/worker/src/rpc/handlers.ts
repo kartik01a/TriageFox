@@ -3,6 +3,9 @@ import {
   CrispPluginClient,
   exchangeJiraCode,
   exchangeLinearCode,
+  GitHubClient,
+  githubInstallationToken,
+  githubUserInstallations,
   JiraClient,
   LinearClient,
   listJiraSites,
@@ -141,6 +144,28 @@ export function linearAccessToken(ctx: Ctx, c: Connection, opts: { maxAgeMs?: nu
     (refreshToken) => refreshLinearTokens({ ...linearApp(ctx), refreshToken, fetch: ctx.fetch }),
     opts,
   );
+}
+
+/** The GitHub App's settings (ADR 0020); the private key and client secret exist only in the worker. */
+export function githubApp(ctx: Ctx) {
+  const {
+    GITHUB_APP_ID: appId,
+    GITHUB_APP_SLUG: slug,
+    GITHUB_APP_CLIENT_ID: clientId,
+    GITHUB_APP_CLIENT_SECRET: clientSecret,
+    GITHUB_APP_PRIVATE_KEY: privateKey,
+  } = ctx.config;
+  if (!appId || !slug || !clientId || !clientSecret || !privateKey)
+    throw new RpcError("not_configured", "GitHub is not configured on this server.");
+  return { appId, slug, clientId, clientSecret, privateKey };
+}
+
+/** A client acting as the customer's installation of the GitHub App. */
+export async function githubClient(ctx: Ctx, c: Connection) {
+  const installationId = c.metadata.installationId;
+  if (!installationId) throw new RpcError("invalid", "This GitHub connection is not set up.");
+  const token = await githubInstallationToken(githubApp(ctx), String(installationId), ctx.fetch);
+  return new GitHubClient({ token, fetch: ctx.fetch });
 }
 
 export async function linearClient(ctx: Ctx, c: Connection) {
@@ -327,6 +352,73 @@ export function createHandlers(ctx: Ctx): RpcHandlers {
       }
     },
 
+    // ---- GitHub --------------------------------------------------------------------------
+    async "github.complete"({ orgId, connectionId }) {
+      const c = await loadConnection(ctx, orgId, connectionId, "github");
+      if (c.status !== "pending")
+        throw new RpcError("invalid", "This connection is already set up.");
+      try {
+        const app = githubApp(ctx);
+        const { code, installationId } = await openCredentials<{
+          code: string;
+          installationId: string;
+        }>(ctx, c);
+        // GitHub warns the installation id in the setup redirect can be forged: accept it only if the
+        // person who just signed in can reach that installation (ADR 0020).
+        const mine = await githubUserInstallations({
+          app,
+          code,
+          redirectUri: `${ctx.config.APP_URL}/api/connections/github/callback`,
+          fetch: ctx.fetch,
+        });
+        const inst = mine.find((i) => String(i.id) === String(installationId));
+        if (!inst)
+          throw new RpcError(
+            "invalid",
+            "That GitHub installation does not belong to the account you signed in with.",
+          );
+        await githubInstallationToken(app, inst.id, ctx.fetch); // proves the app can act there
+        await updateConnection(ctx, c, {
+          credentialsSealed: null, // nothing secret to keep: tokens are minted from the app's key
+          status: "active",
+          statusDetail: null,
+          lastVerifiedAt: new Date(),
+          metadata: {
+            ...c.metadata,
+            installationId: String(inst.id),
+            account: inst.account.login,
+            accountType: inst.account.type,
+            repositorySelection: inst.repositorySelection,
+            botLogin: `${app.slug}[bot]`,
+          },
+        });
+        return { account: inst.account.login, accountType: inst.account.type };
+      } catch (err) {
+        await deleteConnection(ctx, c); // the one-time code is spent either way
+        if (err instanceof RpcError) throw err;
+        return failWith(ctx, c, "GitHub", err);
+      }
+    },
+
+    async "github.listRepos"({ orgId, connectionId }) {
+      const c = await loadConnection(ctx, orgId, connectionId, "github");
+      try {
+        const repos = await (await githubClient(ctx, c)).listRepos();
+        return { repos: repos.map(({ id: _id, ...r }) => r) };
+      } catch (err) {
+        return failWith(ctx, c, "GitHub", err);
+      }
+    },
+
+    async "github.listLabels"({ orgId, connectionId, owner, repo }) {
+      const c = await loadConnection(ctx, orgId, connectionId, "github");
+      try {
+        return { labels: await (await githubClient(ctx, c)).listLabels(owner, repo) };
+      } catch (err) {
+        return failWith(ctx, c, "GitHub", err);
+      }
+    },
+
     async "chatwoot.connect"({ orgId, connectionId }) {
       const c = await loadConnection(ctx, orgId, connectionId, "chatwoot");
       if (c.status !== "pending" || !c.credentialsSealed)
@@ -408,6 +500,8 @@ export function createHandlers(ctx: Ctx): RpcHandlers {
           await listJiraSites(await jiraAccessToken(ctx, c), ctx.fetch);
         } else if (c.provider === "linear") {
           await (await linearClient(ctx, c)).organization();
+        } else if (c.provider === "github") {
+          await (await githubClient(ctx, c)).listRepos();
         } else if (c.provider === "chatwoot") {
           await (await chatwootClient(ctx, c)).profile();
         } else {
@@ -535,7 +629,7 @@ export function createHandlers(ctx: Ctx): RpcHandlers {
 
 async function anyProvider(ctx: Ctx, orgId: string, connectionId: string) {
   // Provider is read from the row itself; loadConnection then re-checks it.
-  for (const p of ["trello", "jira", "linear", "crisp", "chatwoot"] as const) {
+  for (const p of ["trello", "jira", "linear", "github", "crisp", "chatwoot"] as const) {
     try {
       await loadConnection(ctx, orgId, connectionId, p);
       return p;

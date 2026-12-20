@@ -1,4 +1,5 @@
 import {
+  githubExternalId,
   JiraClient,
   linearFileMarkdown,
   linearPriority,
@@ -15,12 +16,14 @@ import {
 } from "@triagefox/shared";
 import { UnrecoverableError } from "bullmq";
 import { type Ctx, openCredentials, updateConnection } from "../rpc/context";
-import { jiraAccessToken, linearClient, trello } from "../rpc/handlers";
+import { githubClient, jiraAccessToken, linearClient, trello } from "../rpc/handlers";
 import {
   classify,
   dueIso,
+  ensureGitHubLabels,
   ensureTrelloLabels,
   fileTools,
+  githubBody,
   isLinkable,
   type JiraConfig,
   jiraLabels,
@@ -184,6 +187,21 @@ export function createDeliver(deps: DeliverDeps) {
                 }
               }
             };
+          } else if (dest.config.kind === "github") {
+            const config = dest.config;
+            const client = await githubClient(ctx, connection);
+            const labels = await ensureGitHubLabels(
+              client,
+              config,
+              issue.priority as Priority,
+              issue.type as TicketType,
+            );
+            const made = await client.createIssue(config.owner, config.repo, {
+              title: issue.title.slice(0, 250),
+              body: githubBody(issue, config),
+              labels,
+            });
+            created = { id: githubExternalId(made), key: `#${made.number}`, url: made.url };
           } else if (dest.config.kind === "linear") {
             const config = dest.config;
             const client = await linearClient(ctx, connection);
