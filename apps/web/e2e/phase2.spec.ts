@@ -55,7 +55,7 @@ const wsName = `Acme ${Date.now()}`;
 let page: Page;
 let orgId: string;
 
-async function connectionsFor(org: string, provider?: "crisp" | "trello" | "jira") {
+async function connectionsFor(org: string, provider?: "crisp" | "trello" | "jira" | "github") {
   const rows = await ownerDb()
     .select()
     .from(schema.connections)
@@ -91,8 +91,11 @@ test("connections page shows each provider, empty at first", async () => {
   // Chatwoot likewise needs HOOK_SECRETS_KEY.
   const chatwoot = !!process.env.HOOK_SECRETS_KEY;
   await expect(page.getByRole("heading", { name: /^Chatwoot/ })).toHaveCount(chatwoot ? 1 : 0);
+  // GitHub likewise needs its app's slug and client id (ADR 0020).
+  const github = !!(process.env.GITHUB_APP_SLUG && process.env.GITHUB_APP_CLIENT_ID);
+  await expect(page.getByRole("heading", { name: /^GitHub Issues/ })).toHaveCount(github ? 1 : 0);
   await expect(page.getByText("Not connected yet.")).toHaveCount(
-    3 + (linear ? 1 : 0) + (chatwoot ? 1 : 0),
+    3 + (linear ? 1 : 0) + (chatwoot ? 1 : 0) + (github ? 1 : 0),
   );
   await expect(page.getByRole("link", { name: "AI key" })).toBeVisible();
 });
@@ -168,6 +171,47 @@ test("Jira connect: a forged OAuth state is rejected and a failed exchange leave
   await page.goto(`/api/connections/jira/callback?code=fake-code-1234567&state=${goodState}`);
   await expect(page).toHaveURL(/error=jira_failed/);
   expect(await connectionsFor(orgId, "jira")).toHaveLength(0);
+});
+
+test("GitHub connect: install, then sign in; a forged state or installation leaves nothing behind", async () => {
+  test.skip(!(env.GITHUB_APP_SLUG && env.GITHUB_APP_CLIENT_ID), "GitHub is not configured");
+  // Step 1: the Connect button goes to GitHub's install page for our app.
+  const start = await page.request.get("/api/connections/github/start", { maxRedirects: 0 });
+  expect(start.status()).toBe(307);
+  expect(start.headers().location).toBe(
+    `https://github.com/apps/${env.GITHUB_APP_SLUG}/installations/new`,
+  );
+
+  // Step 2: GitHub sends the installer back with an installation id; junk is refused outright.
+  await page.goto("/api/connections/github/setup?installation_id=abc");
+  await expect(page).toHaveURL(/error=github_failed/);
+  const setup = await page.request.get("/api/connections/github/setup?installation_id=12345", {
+    maxRedirects: 0,
+  });
+  expect(setup.status()).toBe(307);
+  const authorize = new URL(setup.headers().location ?? "");
+  expect(authorize.origin + authorize.pathname).toBe("https://github.com/login/oauth/authorize");
+  expect(authorize.searchParams.get("redirect_uri")).toBe(
+    `${BASE}/api/connections/github/callback`,
+  );
+  const state = authorize.searchParams.get("state") ?? "";
+  expect(state.length).toBeGreaterThan(20);
+
+  // Step 3: a state we didn't issue is refused, and the state is single-use.
+  await page.goto("/api/connections/github/callback?code=fake-code-1234567&state=FORGED-STATE");
+  await expect(page).toHaveURL(/error=github_state/);
+  await page.goto(`/api/connections/github/callback?code=fake-code-1234567&state=${state}`);
+  await expect(page).toHaveURL(/error=github_state/);
+
+  // Right state, but a code GitHub doesn't know: the worker can't prove the installation is this
+  // person's, so nothing is kept.
+  const again = await page.request.get("/api/connections/github/setup?installation_id=12345", {
+    maxRedirects: 0,
+  });
+  const goodState = new URL(again.headers().location ?? "").searchParams.get("state") ?? "";
+  await page.goto(`/api/connections/github/callback?code=fake-code-1234567&state=${goodState}`);
+  await expect(page).toHaveURL(/error=github_failed/);
+  expect(await connectionsFor(orgId, "github")).toHaveLength(0);
 });
 
 test("Trello connect needs a flow started from our app", async () => {
@@ -552,6 +596,8 @@ test("connections are private to their workspace, and members cannot manage them
   await m.goto(invitePath);
   await signUp(m, member, invitePath);
   await m.getByRole("button", { name: "Accept invitation" }).click();
+  // The invitation page also shows the workspace name: wait until joining has finished.
+  await m.waitForURL(/\/app$/);
   await expect(m.getByRole("heading", { name: wsName })).toBeVisible();
   await m.goto("/app/connections");
   await expect(m.getByText("Only owners and admins can add or change connections.")).toBeVisible();

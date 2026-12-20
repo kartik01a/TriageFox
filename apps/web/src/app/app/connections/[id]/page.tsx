@@ -5,9 +5,11 @@ import { z } from "zod";
 import { StatusBadge } from "@/components/status-badge";
 import { Card } from "@/components/ui/card";
 import { getConnectionView } from "@/lib/connections";
+import { env } from "@/lib/env";
 import { requireWorkspace } from "@/lib/workspace";
 import { ConnectionActions } from "../connection-actions";
 import { ChatwootInboxes } from "./chatwoot-inboxes";
+import { GitHubPicker } from "./github-picker";
 import { JiraPicker } from "./jira-picker";
 import { LabelSettings } from "./label-settings";
 import { LinearPicker } from "./linear-picker";
@@ -35,6 +37,9 @@ export default async function ConnectionPage({
     websiteName?: string;
     websiteId?: string;
     accountName?: string;
+    account?: string;
+    installationId?: string;
+    accountType?: string;
     sites?: { id: string; name: string; url: string }[];
     defaults?: Record<string, unknown>;
   };
@@ -45,9 +50,11 @@ export default async function ConnectionPage({
         ? `Jira · ${meta.siteName ?? ""}`
         : conn.provider === "linear"
           ? `Linear · ${meta.workspaceName ?? ""}`
-          : conn.provider === "chatwoot"
-            ? `Chatwoot · ${meta.accountName ?? ""}`
-            : `Crisp · ${meta.websiteName ?? meta.websiteId ?? ""}`;
+          : conn.provider === "github"
+            ? `GitHub · @${meta.account ?? ""}`
+            : conn.provider === "chatwoot"
+              ? `Chatwoot · ${meta.accountName ?? ""}`
+              : `Crisp · ${meta.websiteName ?? meta.websiteId ?? ""}`;
   const d = meta.defaults as
     | {
         boardId?: string;
@@ -59,8 +66,21 @@ export default async function ConnectionPage({
         teamId?: string;
         stateId?: string;
         projectId?: string;
+        repo?: string;
+        fullName?: string;
+        publicConfirmed?: boolean;
       }
     | undefined;
+  const slug = env().GITHUB_APP_SLUG;
+  // GitHub's own page for this installation, where repositories are added or removed.
+  const githubManageUrl =
+    conn.provider === "github" && meta.installationId
+      ? meta.accountType === "Organization"
+        ? `https://github.com/organizations/${encodeURIComponent(meta.account ?? "")}/settings/installations/${meta.installationId}`
+        : `https://github.com/settings/installations/${meta.installationId}`
+      : slug
+        ? `https://github.com/apps/${slug}/installations/new`
+        : null;
 
   return (
     <div className="space-y-6">
@@ -128,14 +148,25 @@ export default async function ConnectionPage({
         </Card>
       )}
 
+      {canManage && conn.status === "active" && conn.provider === "github" && (
+        <Card>
+          <h2 className="mb-4 font-semibold">Where should new issues go?</h2>
+          <GitHubPicker id={conn.id} current={d} manageUrl={githubManageUrl} />
+        </Card>
+      )}
+
       {canManage &&
         conn.status === "active" &&
         ((conn.provider === "trello" && d?.boardId) ||
+          (conn.provider === "github" && d?.repo) ||
           (conn.provider === "jira" && d?.projectKey) ||
           (conn.provider === "linear" && d?.teamId)) && (
           <Card>
             <h2 className="mb-1 font-semibold">Labels</h2>
-            <LabelSettings id={conn.id} provider={conn.provider as "trello" | "jira" | "linear"} />
+            <LabelSettings
+              id={conn.id}
+              provider={conn.provider as "trello" | "jira" | "linear" | "github"}
+            />
           </Card>
         )}
 

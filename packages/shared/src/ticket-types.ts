@@ -47,6 +47,18 @@ export const TRELLO_LABEL_COLORS = [
   "black",
 ] as const;
 
+/** GitHub's own default label names where they exist (`bug`, `enhancement`), else ours (ADR 0020). */
+export const GITHUB_TYPE_LABELS: Record<TicketType, string> = {
+  bug: "bug",
+  ui_ux: "UI/UX",
+  feature: "enhancement",
+  improvement: "enhancement",
+  performance: "performance",
+  infra: "infra",
+  security: "security",
+  data: "data",
+};
+
 /** Display names of the connected tools. */
 export const PROVIDER_NAMES = {
   crisp: "Crisp",

@@ -95,7 +95,7 @@ function stripCache(config: typeof schema.automationDestinations.$inferSelect.co
 export interface DestinationView {
   id: string;
   enabled: boolean;
-  provider: "trello" | "jira" | "linear";
+  provider: "trello" | "jira" | "linear" | "github";
   connectionStatus: string;
   target: string;
   ok: number;
@@ -158,7 +158,9 @@ export async function automationOverview(orgId: string) {
             ? `${m.defaults?.boardName ?? "Board"} › ${m.defaults?.listName ?? "List"}`
             : d.config.kind === "jira"
               ? `Project ${m.defaults?.projectName ?? d.config.projectKey} (${d.config.projectKey})`
-              : `Team ${m.defaults?.teamName ?? "Linear"}${m.defaults?.projectName ? ` › ${m.defaults.projectName}` : ""}`,
+              : d.config.kind === "github"
+                ? `Repository ${d.config.owner}/${d.config.repo}${d.config.public ? " (public)" : ""}`
+                : `Team ${m.defaults?.teamName ?? "Linear"}${m.defaults?.projectName ? ` › ${m.defaults.projectName}` : ""}`,
         ok: counts.find((c) => c.destinationId === d.id && c.status === "ok")?.n ?? 0,
         failed: counts.find((c) => c.destinationId === d.id && c.status === "failed")?.n ?? 0,
       };
@@ -194,9 +196,9 @@ export async function enableBlocker(orgId: string, automationId: string): Promis
         ),
       );
     if (dests.length === 0)
-      return "Connect Trello, Jira or Linear and choose where tickets should go first.";
+      return "Connect Trello, Jira, Linear or GitHub and choose where tickets should go first.";
     if (!dests.some((d) => d.status === "active"))
-      return "Your Trello, Jira or Linear connection needs to be reconnected first.";
+      return "Your Trello, Jira, Linear or GitHub connection needs to be reconnected first.";
     return null;
   });
 }

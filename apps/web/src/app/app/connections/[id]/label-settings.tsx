@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  GITHUB_TYPE_LABELS,
   PRIORITIES,
   PRIORITY_NAMES,
   type Priority,
@@ -28,7 +29,7 @@ const toValue = (choice: Choice, key: string) =>
  * Which label a ticket gets for each priority level and type (ADR 0013). The AI keeps its fixed scale;
  * this only decides what appears on the card or issue. "Default" keeps TriageFox's own label.
  */
-type Provider = "trello" | "jira" | "linear";
+type Provider = "trello" | "jira" | "linear" | "github";
 
 export function LabelSettings({ id, provider }: { id: string; provider: Provider }) {
   const [options, setOptions] = useState<Option[] | null>(null);
@@ -75,7 +76,7 @@ export function LabelSettings({ id, provider }: { id: string; provider: Provider
       if (!r.ok) return setError(r.error ?? "Could not create the label.");
       made = r.label;
     } else {
-      // Jira and Linear labels are created the first time they are used; Jira's can't contain spaces.
+      // Jira and GitHub labels are created the first time they are used; Jira's can't contain spaces.
       if (provider === "jira" && /\s/.test(name))
         return setError("Jira labels can't contain spaces.");
       made = { id: name, name };
@@ -157,6 +158,12 @@ export function LabelSettings({ id, provider }: { id: string; provider: Provider
           Jira priority is set with the mapping above. Below are the labels added for each type.
         </p>
       )}
+      {provider === "github" && (
+        <p className="text-sm text-muted-foreground">
+          The priority label (P5 Critical … P1 Lowest) is always added. Below is the label added for
+          each type; labels that don't exist in the repository yet are created with the first issue.
+        </p>
+      )}
       {provider === "linear" && (
         <p className="text-sm text-muted-foreground">
           Linear's own priority is set for you (P5 Urgent, P4 High, P3 Medium, P2 and P1 Low). Below
@@ -171,7 +178,11 @@ export function LabelSettings({ id, provider }: { id: string; provider: Provider
             "t",
             t,
             TICKET_TYPE_LABELS[t as TicketType],
-            provider === "jira" ? t : TICKET_TYPE_LABELS[t as TicketType],
+            provider === "jira"
+              ? t
+              : provider === "github"
+                ? GITHUB_TYPE_LABELS[t as TicketType]
+                : TICKET_TYPE_LABELS[t as TicketType],
           ),
         )}
       </fieldset>

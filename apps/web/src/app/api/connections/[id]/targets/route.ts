@@ -56,6 +56,8 @@ export async function GET(req: Request, { params }: Params) {
           },
         });
       }
+      case "github:repos":
+        return json({ ok: true, ...(await rpc().call("github.listRepos", base)) });
       case "linear:teams":
         return json({ ok: true, ...(await rpc().call("linear.listTeams", base)) });
       case "linear:setup":
@@ -83,6 +85,12 @@ const linearBody = z.object({
   teamId: z.string().min(1).max(100),
   stateId: z.string().min(1).max(100).nullish(),
   projectId: z.string().min(1).max(100).nullish(),
+});
+
+const githubBody = z.object({
+  fullName: z.string().regex(/^[\w.-]{1,100}\/[\w.-]{1,100}$/),
+  /** Required for a public repository: its issues can be read by anyone (ADR 0020). */
+  publicConfirmed: z.boolean().default(false),
 });
 
 /** Saves the chosen target as this connection's defaults, after re-checking it with the provider. */
@@ -177,6 +185,42 @@ export async function PUT(req: Request, { params }: Params) {
         ...(state ? { stateId: state.id, stateName: state.name } : {}),
         ...(project ? { projectId: project.id, projectName: project.name } : {}),
       };
+    } else if (c.conn.provider === "github") {
+      const body = githubBody.safeParse(raw);
+      if (!body.success) return json({ ok: false, error: "Choose a repository." }, 400);
+      // Never trust the browser: the repo must be one this installation can use, and its visibility
+      // comes from GitHub.
+      const { repos } = await rpc().call("github.listRepos", base);
+      const repo = repos.find((r) => r.fullName.toLowerCase() === body.data.fullName.toLowerCase());
+      if (!repo)
+        return json(
+          {
+            ok: false,
+            error: "TriageFox can't reach that repository. Add it to the app in GitHub.",
+          },
+          400,
+        );
+      if (repo.archived || !repo.hasIssues)
+        return json(
+          { ok: false, error: "That repository is archived or has issues turned off." },
+          400,
+        );
+      if (!repo.private && !body.data.publicConfirmed)
+        return json(
+          {
+            ok: false,
+            error: "This repository is public. Confirm that anyone may read its issues.",
+            needsPublicConfirm: true,
+          },
+          400,
+        );
+      defaults = {
+        owner: repo.owner,
+        repo: repo.name,
+        fullName: repo.fullName,
+        public: !repo.private,
+        ...(repo.private ? {} : { publicConfirmed: true }),
+      };
     } else {
       return json({ ok: false, error: "This connection has no target to choose." }, 400);
     }
@@ -191,7 +235,12 @@ export async function PUT(req: Request, { params }: Params) {
       .where(and(eq(schema.connections.id, c.conn.id), eq(schema.connections.orgId, c.orgId)));
     // Keep the label choice (ADR 0013): Jira labels are site-wide; Trello label ids belong to one board.
     const prev = (row?.metadata?.defaults ?? {}) as Record<string, unknown>;
-    if ((c.conn.provider === "jira" || c.conn.provider === "linear") && prev.typeLabels)
+    if (
+      (c.conn.provider === "jira" ||
+        c.conn.provider === "linear" ||
+        c.conn.provider === "github") &&
+      prev.typeLabels
+    )
       defaults.typeLabels = prev.typeLabels;
     if (c.conn.provider === "trello" && prev.labels && prev.boardId === defaults.boardId)
       defaults.labels = prev.labels;

@@ -25,7 +25,10 @@ async function load(req: Request, params: Params["params"]) {
   const conn = await getConnectionView(orgId, id.data);
   if (
     !conn ||
-    (conn.provider !== "trello" && conn.provider !== "jira" && conn.provider !== "linear")
+    (conn.provider !== "trello" &&
+      conn.provider !== "jira" &&
+      conn.provider !== "linear" &&
+      conn.provider !== "github")
   )
     return { response: json({ ok: false, error: "Not found." }, 404) } as const;
   const defaults = (conn.metadata.defaults ?? {}) as Defaults;
@@ -34,7 +37,9 @@ async function load(req: Request, params: Params["params"]) {
       ? !!defaults.boardId
       : conn.provider === "linear"
         ? !!defaults.teamId
-        : !!defaults.cloudId;
+        : conn.provider === "github"
+          ? !!defaults.repo
+          : !!defaults.cloudId;
   if (!ready)
     return {
       response: json({ ok: false, error: "Choose where tickets go first, then the labels." }, 400),
@@ -63,6 +68,18 @@ export async function GET(req: Request, { params }: Params) {
       return json({
         ok: true,
         labels: [...new Set(labels.map((l) => l.name))],
+        choice: { types: c.defaults.typeLabels ?? {} },
+      });
+    }
+    if (c.conn.provider === "github") {
+      const { labels } = await rpc().call("github.listLabels", {
+        ...c.base,
+        owner: String(c.defaults.owner),
+        repo: String(c.defaults.repo),
+      });
+      return json({
+        ok: true,
+        labels: labels.map((l) => l.name),
         choice: { types: c.defaults.typeLabels ?? {} },
       });
     }
@@ -114,7 +131,7 @@ const jiraLabel = z
   .trim()
   .regex(/^\S{1,255}$/, "Jira labels can't contain spaces.");
 const jiraBody = z.object({ types: choiceOf(TICKET_TYPES, jiraLabel).default({}) });
-// Linear labels are names (created on the team at delivery when missing).
+// Linear and GitHub labels are names (GitHub's are created in the repo at delivery when missing).
 const linearBody = z.object({
   types: choiceOf(TICKET_TYPES, z.string().trim().min(1).max(80)).default({}),
 });
@@ -141,7 +158,9 @@ export async function PUT(req: Request, { params }: Params) {
         return json({ ok: false, error: "One of those labels isn't on the board any more." }, 400);
       patch = { labels: body.data };
     } else {
-      const body = (c.conn.provider === "linear" ? linearBody : jiraBody).safeParse(raw);
+      const body = (
+        c.conn.provider === "linear" || c.conn.provider === "github" ? linearBody : jiraBody
+      ).safeParse(raw);
       if (!body.success)
         return json(
           { ok: false, error: body.error.issues[0]?.message ?? "Those labels aren't valid." },

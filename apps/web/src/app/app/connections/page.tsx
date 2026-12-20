@@ -23,6 +23,11 @@ const ERRORS: Record<string, string> = {
   linear_state: "That Linear connection attempt expired or was invalid. Please try again.",
   linear_failed:
     "We couldn't finish connecting Linear. Connecting needs a Linear workspace admin; please try again or ask an admin.",
+  github_not_configured: "GitHub isn't set up on this server yet.",
+  github_denied: "GitHub sign-in was not completed. Connect again to finish.",
+  github_state: "That GitHub connection attempt expired or was invalid. Please try again.",
+  github_failed:
+    "We couldn't finish connecting GitHub. Make sure you sign in with an account that can see the installation, then try again.",
   forbidden: "Only workspace owners and admins can connect tools.",
   inbox_limit:
     "Your plan's connected inboxes are all in use. Upgrade on the Billing page to connect another.",
@@ -33,6 +38,7 @@ function connectionLabel(c: ConnectionView) {
   if (c.provider === "trello") return m.username ? `@${m.username}` : "Trello account";
   if (c.provider === "jira") return m.siteName ?? "Jira site";
   if (c.provider === "linear") return m.workspaceName ?? "Linear workspace";
+  if (c.provider === "github") return m.account ? `@${m.account}` : "GitHub installation";
   if (c.provider === "chatwoot") return m.accountName ?? "Chatwoot account";
   return m.websiteName ?? m.websiteId ?? "Crisp website";
 }
@@ -50,6 +56,8 @@ function targetSummary(c: ConnectionView) {
   if (c.provider === "jira") return `Project ${d.projectName} (${d.projectKey})`;
   if (c.provider === "linear")
     return `Team ${d.teamName}${d.projectName ? ` › ${d.projectName}` : ""}${d.stateName ? ` · starts in ${d.stateName}` : ""}`;
+  if (c.provider === "github")
+    return `Repository ${d.fullName}${d.public ? " (public: issues are visible to anyone)" : ""}`;
   return null;
 }
 
@@ -107,6 +115,15 @@ export default async function ConnectionsPage({
       connectHref: "/api/connections/linear/start",
       enabled: !!e.LINEAR_CLIENT_ID,
     },
+    {
+      key: "github" as const,
+      name: "GitHub Issues",
+      role: "Create issues",
+      blurb:
+        "Install the TriageFox app on the repositories you choose, then sign in to GitHub once to confirm. Issues appear as created by TriageFox.",
+      connectHref: "/api/connections/github/start",
+      enabled: !!(e.GITHUB_APP_SLUG && e.GITHUB_APP_CLIENT_ID),
+    },
   ];
 
   return (
@@ -135,8 +152,8 @@ export default async function ConnectionsPage({
       )}
 
       {providers
-        // Linear and Chatwoot are optional and newer: hide them on servers that haven't set them up.
-        .filter((p) => (p.key !== "linear" && p.key !== "chatwoot") || p.enabled)
+        // Linear, GitHub and Chatwoot are optional and newer: hide them on servers that haven't set them up.
+        .filter((p) => !["linear", "github", "chatwoot"].includes(p.key) || p.enabled)
         .map((p) => {
           const mine = all.filter((c) => c.provider === p.key);
           return (
@@ -197,7 +214,9 @@ export default async function ConnectionsPage({
                                   ? "Board, list & labels"
                                   : p.key === "linear"
                                     ? "Team & labels"
-                                    : "Project, mappings & labels"
+                                    : p.key === "github"
+                                      ? "Repository & labels"
+                                      : "Project, mappings & labels"
                                 : "Choose target"}
                           </Link>
                         )}

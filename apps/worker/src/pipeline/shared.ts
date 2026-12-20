@@ -15,6 +15,7 @@ import {
 import { eq, schema, withOrg } from "@triagefox/db";
 import { RpcError } from "@triagefox/rpc";
 import {
+  GITHUB_TYPE_LABELS,
   PRIORITY_NAMES,
   type Priority,
   TICKET_TYPE_LABELS,
@@ -251,17 +252,6 @@ export function fileTools(deps: FileDeps) {
 // ---- GitHub (ADR 0020) ----------------------------------------------------------------------
 export type GitHubConfig = Extract<Destination["config"], { kind: "github" }>;
 
-/** GitHub's own default names where they exist (`bug`, `enhancement`); otherwise our type names. */
-const GITHUB_TYPE_LABEL: Record<TicketType, string> = {
-  bug: "bug",
-  ui_ux: "UI/UX",
-  feature: "enhancement",
-  improvement: "enhancement",
-  performance: "performance",
-  infra: "infra",
-  security: "security",
-  data: "data",
-};
 const GITHUB_TYPE_COLOR: Record<TicketType, string> = {
   bug: "d73a4a",
   ui_ux: "c5def5",
@@ -277,7 +267,7 @@ const GITHUB_TYPE_COLOR: Record<TicketType, string> = {
 export function githubTypeLabel(config: GitHubConfig, type: TicketType): string | null {
   if (config.typeLabels && Object.hasOwn(config.typeLabels, type))
     return config.typeLabels[type] ?? null;
-  return GITHUB_TYPE_LABEL[type];
+  return GITHUB_TYPE_LABELS[type];
 }
 
 const isPriorityLabel = (name: string) => /^P[1-5] [A-Za-z]+$/.test(name);

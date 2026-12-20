@@ -187,7 +187,8 @@ export default async function SetupPage() {
           summary={`${tools.length} connected: ${tools.map((c) => PROVIDER_NAMES[c.provider]).join(", ")}.`}
         >
           <p className="text-sm text-muted-foreground">
-            Choose Trello, Jira, Linear, or several. Each ticket goes to every tool you connect.
+            Choose Trello, Jira, Linear, GitHub Issues, or several. Each ticket goes to every tool
+            you connect.
           </p>
           <div className="mt-3 flex flex-wrap gap-3">
             <a
@@ -215,12 +216,17 @@ export default async function SetupPage() {
                 Connect Linear
               </a>
             )}
+            {e.GITHUB_APP_SLUG && e.GITHUB_APP_CLIENT_ID && (
+              <a href="/api/connections/github/start" className={buttonVariants({ size: "md" })}>
+                Connect GitHub
+              </a>
+            )}
           </div>
         </Step>
 
         <Step
           n={3}
-          title="Choose the board, project or team"
+          title="Choose the board, project, team or repository"
           state={state("target")}
           summary="Targets chosen."
         >

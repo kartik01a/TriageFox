@@ -134,7 +134,8 @@ export function SettingsForm({
             onChange={(e) => setS({ ...s, minConfidence: Number(e.target.value) / 100 })}
           />
           <p className="text-xs text-muted-foreground">
-            Those tickets wait in Review instead of going straight to Trello, Jira or Linear.
+            Those tickets wait in Review instead of going straight to Trello, Jira, Linear or
+            GitHub.
           </p>
         </div>
         <div className="space-y-1 text-sm">
