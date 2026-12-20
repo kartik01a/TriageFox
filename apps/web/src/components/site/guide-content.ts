@@ -68,6 +68,33 @@ export const GUIDE_MAPPING: Record<GuideTool, [string, string][]> = {
       "A comment on the issue, and “Reported by N customers”",
     ],
   ],
+  GitHub: [
+    ["Title written by the AI (what is wrong)", "Issue title"],
+    [
+      "Summary, steps to reproduce, expected and actual, environment",
+      "Issue description (Markdown)",
+    ],
+    [
+      "Bug, UI/UX, feature, improvement, performance, infra, security, data",
+      "A type label (bug, enhancement… or your own names), created if missing",
+    ],
+    [
+      "Priority 1–5 from a fixed rubric",
+      "A coloured priority label: P5 Critical red, P4 High orange, P3 Medium yellow, P2 Low blue, P1 Lowest green",
+    ],
+    [
+      "A deadline the customer actually said (“by Friday”)",
+      "A line in the description (GitHub has no due date). No quote, no date",
+    ],
+    [
+      "Screenshots and files the customer sent",
+      "A note that the customer sent files, with a link to the conversation if you allow links (GitHub cannot attach files)",
+    ],
+    [
+      "More detail later, or a second customer with the same bug",
+      "A comment on the issue, and “Reported by N customers”",
+    ],
+  ],
 };
 
 /** The first setup step: connecting the chat tool. */
@@ -95,6 +122,12 @@ const TOOL_STEPS: Record<GuideTool, string[]> = {
     "Connect Linear. A Linear workspace admin approves access; issues then show TriageFox as their creator.",
     "Choose the team, and optionally a project and the state new issues start in. By default they land in the team's Triage inbox when triage is on.",
     "Choose whether tickets include a link to the conversation or the customer's name (both off by default).",
+    "Try it on your last 10 chats without creating anything, then switch the automation on.",
+  ],
+  GitHub: [
+    "Connect GitHub: install the TriageFox app on your account or organisation, pick the repositories it may use, then sign in to GitHub so TriageFox knows the install is yours. Issues are created by “triagefox[bot]”.",
+    "Choose the repository. For a public repository you confirm that the issues will be public, and TriageFox then always leaves out customer names, the conversation link and file links.",
+    "Optionally rename the type labels (bug, enhancement…). Missing labels are created for you.",
     "Try it on your last 10 chats without creating anything, then switch the automation on.",
   ],
 };
@@ -157,6 +190,24 @@ export const GUIDE_FAQ: Record<GuideTool, [string, string][]> = {
     [
       "What if someone edits the issue or closes it?",
       "TriageFox adds comments and never overwrites a description a person has edited. If another customer reports a problem from a completed issue, a new issue is opened that points to the old one.",
+    ],
+  ],
+  GitHub: [
+    [
+      "What access does TriageFox get?",
+      "Read and write access to issues, and read access to basic repository details, only in the repositories you pick when installing. No code, no pull requests, no settings. You can change the repositories or uninstall it in GitHub at any time.",
+    ],
+    [
+      "Can I use a public repository?",
+      "Yes, after confirming that the issues will be public. In a public repository TriageFox never includes the customer's name, the conversation link or links to their files, whatever your other settings say. Read each issue as something anyone can see.",
+    ],
+    [
+      "Why are screenshots not attached to the issue?",
+      "GitHub has no way for apps to attach files to an issue. The issue says how many files the customer sent, and in a private repository links to the conversation if you allow links.",
+    ],
+    [
+      "What if someone edits, closes or moves the issue?",
+      "TriageFox adds comments and never overwrites a description a person has edited. A moved issue is followed to its new repository. If another customer reports a problem from a closed issue, a new issue is opened that points to the old one.",
     ],
   ],
 };

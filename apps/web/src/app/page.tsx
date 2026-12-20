@@ -169,13 +169,13 @@ export default async function Home() {
         <section className="border-y border-border bg-muted/30" aria-label="Works with">
           <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-center gap-x-8 gap-y-3 px-4 py-6 text-sm sm:px-6">
             <span className="text-muted-foreground">Works with</span>
-            {["Crisp", "Chatwoot", "Jira Cloud", "Trello", "Linear"].map((n) => (
+            {["Crisp", "Chatwoot", "Jira Cloud", "Trello", "Linear", "GitHub Issues"].map((n) => (
               <span key={n} className="font-semibold">
                 {n}
               </span>
             ))}
             <span className="text-muted-foreground">Coming soon:</span>
-            {["GitHub Issues", "tawk.to"].map((n) => (
+            {["Slack", "Discord", "tawk.to"].map((n) => (
               <span key={n} className="text-muted-foreground italic">
                 {n}
               </span>

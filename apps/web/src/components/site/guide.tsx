@@ -7,7 +7,7 @@ export interface GuideProps {
   title: string;
   description: string;
   source: "Crisp" | "Chatwoot";
-  tool: "Jira" | "Trello" | "Linear";
+  tool: "Jira" | "Trello" | "Linear" | "GitHub";
   mapping: [string, string][];
   setup: string[];
   faq: [string, string][];
@@ -15,7 +15,7 @@ export interface GuideProps {
 
 /** One search-friendly guide page: what the connection does, how the ticket is built, and how to set it up. */
 const OTHERS = (["Crisp", "Chatwoot"] as const).flatMap((source) =>
-  (["Jira", "Trello", "Linear"] as const).map((tool) => ({
+  (["Jira", "Trello", "Linear", "GitHub"] as const).map((tool) => ({
     slug: `${source}-to-${tool}`.toLowerCase(),
     label: `${source} to ${tool}`,
   })),

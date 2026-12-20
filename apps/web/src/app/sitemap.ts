@@ -16,6 +16,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "/integrations/chatwoot-to-jira",
     "/integrations/chatwoot-to-trello",
     "/integrations/chatwoot-to-linear",
+    "/integrations/crisp-to-github",
+    "/integrations/chatwoot-to-github",
     "/security",
     "/support",
     "/legal/privacy",

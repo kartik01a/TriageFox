@@ -1,6 +1,6 @@
 # Setting up the provider apps
 
-TriageFox talks to Crisp, Trello and Jira through apps registered under your own developer accounts. The hosted version uses the project owner's apps; self-hosters register their own (same steps). Credentials go in `.env`: see `.env.example`, and never paste them into chat or commit them.
+TriageFox talks to Crisp, Trello, Jira, Linear and GitHub through apps registered under your own developer accounts. The hosted version uses the project owner's apps; self-hosters register their own (same steps). Credentials go in `.env`: see `.env.example`, and never paste them into chat or commit them.
 
 Running your own copy? The whole install is in [../self-hosting.md](../self-hosting.md); this page is the detail for each provider. `APP_URL` below is the public address of the web app (`http://localhost:3000` in development).
 
@@ -20,6 +20,19 @@ Running your own copy? The whole install is in [../self-hosting.md](../self-host
 1. In Linear: **Settings → API → OAuth applications → New**. Name **TriageFox**, the fox icon, redirect URI **`APP_URL/api/connections/linear/callback`** (plus `http://localhost:3000/api/connections/linear/callback` for development).
 2. Copy the client id to `LINEAR_CLIENT_ID` (web and worker) and the secret to `LINEAR_CLIENT_SECRET` (**worker only**).
 3. Customers connect as a Linear **workspace admin** (TriageFox installs as an app, ADR 0016). Details: [integrations/linear.md](../integrations/linear.md).
+
+## GitHub (GitHub App, optional)
+1. On GitHub: **Settings → Developer settings → GitHub Apps → New GitHub App** (under an organisation if the app should belong to one).
+   - Name **TriageFox** (the name becomes the slug and the bot's name, `triagefox[bot]`), homepage `APP_URL`.
+   - **Callback URL** `APP_URL/api/connections/github/callback`. Leave "Expire user authorization tokens" on. **"Request user authorization (OAuth) during installation" off** (when on, GitHub skips the setup URL).
+   - **Setup URL** `APP_URL/api/connections/github/setup`, with **"Redirect on update"** on.
+   - **Webhook: untick "Active"** (TriageFox needs no GitHub events).
+   - Repository permissions: **Issues: Read and write**; Metadata: Read-only (GitHub adds it). Nothing else.
+   - "Where can this GitHub App be installed?": **Any account**.
+2. After creating: note the **App ID** and the **slug** (the last part of the app's public page address), copy the **Client ID**, generate a **client secret** and a **private key** (a `.pem` file).
+3. `GITHUB_APP_SLUG` and `GITHUB_APP_CLIENT_ID` → web and worker. `GITHUB_APP_ID`, `GITHUB_APP_CLIENT_SECRET` and `GITHUB_APP_PRIVATE_KEY` → **worker only**. Put the key on one line with `base64 -i key.pem | tr -d '\n'` (a PEM with `\n` escapes also works), then delete the downloaded file once it is stored.
+4. For development, register a second app (for example "TriageFox Dev") with the same settings and `http://localhost:3000` addresses, and use its values in your local `.env`.
+5. Details: [integrations/github.md](../integrations/github.md). Later: a free GitHub Marketplace listing.
 
 ## Crisp (Marketplace plugin)
 1. https://marketplace.crisp.chat → create a plugin (private while developing).

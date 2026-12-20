@@ -13,6 +13,7 @@ const TOOLS = [
   { name: "Jira Cloud", slug: "jira", short: "Jira" },
   { name: "Trello", slug: "trello", short: "Trello" },
   { name: "Linear", slug: "linear", short: "Linear" },
+  { name: "GitHub Issues", slug: "github", short: "GitHub" },
 ];
 
 export default async function IntegrationsPage() {
@@ -41,7 +42,7 @@ export default async function IntegrationsPage() {
       <p>A workspace reads one chat tool, and every ticket goes to all the tools you connect.</p>
       <h2>On the roadmap</h2>
       <p>
-        tawk.to, GitHub Issues and more, one at a time. The code is open source, so connectors are
+        Slack, Discord, tawk.to and more, one at a time. The code is open source, so connectors are
         easy to contribute.
       </p>
       <p>

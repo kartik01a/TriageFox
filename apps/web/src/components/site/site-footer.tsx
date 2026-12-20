@@ -17,9 +17,11 @@ const product: Column = {
     { href: "/integrations/crisp-to-jira", label: "Crisp to Jira" },
     { href: "/integrations/crisp-to-trello", label: "Crisp to Trello" },
     { href: "/integrations/crisp-to-linear", label: "Crisp to Linear" },
+    { href: "/integrations/crisp-to-github", label: "Crisp to GitHub" },
     { href: "/integrations/chatwoot-to-jira", label: "Chatwoot to Jira" },
     { href: "/integrations/chatwoot-to-trello", label: "Chatwoot to Trello" },
     { href: "/integrations/chatwoot-to-linear", label: "Chatwoot to Linear" },
+    { href: "/integrations/chatwoot-to-github", label: "Chatwoot to GitHub" },
   ],
 };
 

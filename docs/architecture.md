@@ -218,6 +218,14 @@ The web app never holds decrypted credentials. When it needs something only a cu
 - **Web:** `/app/connections/chatwoot` (connect form, empty address on purpose), the inbox picker on the connection page, public guides `/integrations/chatwoot-to-{jira,trello,linear}` built from `components/site/guide-content.ts`.
 - One automation per workspace: a second connected chat tool is shown as "connected but not read".
 
+### GitHub Issues destination (ADR 0020, plan 2026-12-20)
+- **Connector:** `packages/connectors/src/github.ts`: app JWT, installation tokens cached in memory, repositories, labels, issues, comments, the GraphQL human-edit check, `publicRepoSafe`. Details in [integrations/github.md](integrations/github.md).
+- **Connect:** `/api/connections/github/{start,setup,callback}`. The installation id from GitHub's redirect is trusted only after RPC `github.complete` finds it in the signed-in user's `GET /user/installations`. No credentials are sealed; the worker mints tokens from the app key.
+- **Worker RPC:** `github.complete`, `github.listRepos`, `github.listLabels`; `connection.check` lists repositories.
+- **Pipeline:** GitHub branches in `deliver.ts` and `update.ts`; labels are created on demand (`ensureGitHubLabels`), due date and files are notes in the body (`githubBody`), public repositories always strip names and links.
+- **Web:** repository picker with the public-repository confirmation (`github-picker.tsx`), type labels on the label settings card, guides `/integrations/{crisp,chatwoot}-to-github`.
+- Migration 0017 allows the `github`, `slack` and `discord` providers.
+
 ## Connector interfaces
 
 Details in [integrations/adding-a-connector.md](integrations/adding-a-connector.md). Sources and destinations implement shared `SourceConnector` / `DestinationConnector` interfaces, so new tools plug in without touching the pipeline.
