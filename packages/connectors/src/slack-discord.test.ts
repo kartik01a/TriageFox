@@ -52,7 +52,9 @@ const HOOK = `https://discord.com/api/webhooks/123456789012345678/${"a".repeat(6
 
 describe("Slack", () => {
   it("asks only for the scopes it needs, with our state", () => {
-    const u = new URL(slackAuthorizeUrl({ clientId: "C", redirectUri: "https://t/cb", state: "S" }));
+    const u = new URL(
+      slackAuthorizeUrl({ clientId: "C", redirectUri: "https://t/cb", state: "S" }),
+    );
     expect(u.origin + u.pathname).toBe("https://slack.com/oauth/v2/authorize");
     expect(u.searchParams.get("scope")).toBe(
       "chat:write,channels:join,channels:read,groups:read,files:write",
@@ -75,7 +77,12 @@ describe("Slack", () => {
 
   it("keeps only a bot token from the code exchange; a refused code is a refused grant", async () => {
     const ok = fakeFetch(() => ({
-      body: { ok: true, access_token: "xoxb-1", bot_user_id: "B1", team: { id: "T", name: "Acme" } },
+      body: {
+        ok: true,
+        access_token: "xoxb-1",
+        bot_user_id: "B1",
+        team: { id: "T", name: "Acme" },
+      },
     }));
     const install = await exchangeSlackCode({
       clientId: "C",
@@ -89,11 +96,23 @@ describe("Slack", () => {
 
     const user = fakeFetch(() => ({ body: { ok: true, access_token: "xoxp-user" } }));
     await expect(
-      exchangeSlackCode({ clientId: "C", clientSecret: "S", code: "c", redirectUri: "r", fetch: user.fn }),
+      exchangeSlackCode({
+        clientId: "C",
+        clientSecret: "S",
+        code: "c",
+        redirectUri: "r",
+        fetch: user.fn,
+      }),
     ).rejects.toMatchObject({ kind: "auth" });
     const bad = fakeFetch(() => ({ body: { ok: false, error: "invalid_code" } }));
     await expect(
-      exchangeSlackCode({ clientId: "C", clientSecret: "S", code: "c", redirectUri: "r", fetch: bad.fn }),
+      exchangeSlackCode({
+        clientId: "C",
+        clientSecret: "S",
+        code: "c",
+        redirectUri: "r",
+        fetch: bad.fn,
+      }),
     ).rejects.toMatchObject({ kind: "auth" });
   });
 
@@ -125,14 +144,18 @@ describe("Slack", () => {
   it("uploads files only to Slack's own upload host, then shares them in the thread", async () => {
     const good = fakeFetch((url) => {
       if (url.pathname.endsWith("files.getUploadURLExternal"))
-        return { body: { ok: true, upload_url: "https://files.slack.com/upload/v1/x", file_id: "F1" } };
+        return {
+          body: { ok: true, upload_url: "https://files.slack.com/upload/v1/x", file_id: "F1" },
+        };
       if (url.hostname === "files.slack.com") return { body: "OK" };
       return { body: { ok: true } };
     });
     await new SlackClient({ token: "t", fetch: good.fn }).uploadToThread("C1", "1.2", [
       { name: "shot.png", bytes: new Uint8Array([1, 2, 3]) },
     ]);
-    const complete = good.calls.find((c) => c.url.pathname.endsWith("files.completeUploadExternal"));
+    const complete = good.calls.find((c) =>
+      c.url.pathname.endsWith("files.completeUploadExternal"),
+    );
     expect(JSON.parse(String(complete?.init.body))).toEqual({
       files: [{ id: "F1", title: "shot.png" }],
       channel_id: "C1",
@@ -179,7 +202,9 @@ describe("Discord", () => {
     const tok = "a".repeat(68);
     expect(parseDiscordWebhookUrl(HOOK)).toBe(HOOK);
     expect(parseDiscordWebhookUrl(` https://discordapp.com/api/webhooks/${id}/${tok} `)).toBe(HOOK);
-    expect(parseDiscordWebhookUrl(`https://ptb.discord.com/api/v10/webhooks/${id}/${tok}`)).toBe(HOOK);
+    expect(parseDiscordWebhookUrl(`https://ptb.discord.com/api/v10/webhooks/${id}/${tok}`)).toBe(
+      HOOK,
+    );
     for (const bad of [
       `http://discord.com/api/webhooks/${id}/${tok}`,
       `https://discord.com.evil.example/api/webhooks/${id}/${tok}`,
