@@ -31,7 +31,7 @@ Status: **accepted** 2026-12-20. The owner chose the recommended option for ever
 1. **`packages/connectors/src/github.ts`:** app JWT, installation token cache, repo list, label setup, create issue, comment, update body, issue state, human-edit check; error mapping (401 → revoked, 404/410 → broken, 403/429 rate limit → retry). msw tests with recorded payloads.
 2. **Database:** `github` provider and a `{ kind: "github", owner, repo, labels… }` destination config. A migration only if a constraint needs it.
 3. **Worker:** RPC `github.complete` (verify the user owns the installation, save it), `github.listRepos`, `github.repoSetup` (labels, whether the repo is public); the GitHub branches in `deliver.ts` and `update.ts`.
-4. **Web:** Connect GitHub button → GitHub's install page; `/api/connections/github/setup` callback; repository picker; label settings; Connections summary; setup checklist.
+4. **Web:** Connect GitHub button → GitHub's install page; `/api/connections/github/callback`; repository picker; label settings; Connections summary; setup checklist.
 5. **Public pages:** `crisp-to-github` and `chatwoot-to-github` guides (from the shared guide content), landing "Works with" (GitHub Issues moves out of "Coming soon"), footer, security, subprocessors, privacy.
 6. **Docs:** `docs/integrations/github.md`, providers setup (register the GitHub App), self-hosting variables, roadmap, ADR.
 7. **Env:** `GITHUB_APP_ID`, `GITHUB_APP_SLUG` (public, web and worker), `GITHUB_APP_PRIVATE_KEY`, `GITHUB_APP_CLIENT_ID`, `GITHUB_APP_CLIENT_SECRET` (worker only), in `.env.example`, `env.ts`, `deploy/.env.example` and the right compose lists.
@@ -104,7 +104,7 @@ The customer pastes a **channel webhook URL** (Server Settings → Integrations 
 
 ## Owner tasks (once built)
 
-- **GitHub:** register a GitHub App (free) named TriageFox: Issues read/write, Metadata read, no webhook, "Request user authorization during installation" on, setup and callback URLs `https://triagefox.com/api/connections/github/setup` and the localhost one. Generate a private key. Values go in `.env` and the server's `deploy/.env` (never in chat). A test account with one private and one public repo.
+- **GitHub:** register a GitHub App (free) named TriageFox: Issues read/write, Metadata read, no webhook, "Request user authorization during installation" on, callback URL `https://triagefox.com/api/connections/github/callback` (with user authorization during installation, GitHub sends the installer there instead of the setup URL). A second app, "TriageFox Dev", for localhost. Generate a private key. Values go in `.env` and the server's `deploy/.env` (never in chat). A test account with one private and one public repo.
 - **Slack:** a free test workspace; a Slack app with the scopes above and the redirect URLs; client id and secret in the env files.
 - **Discord:** a free test server with one forum channel and one text channel, a webhook on each.
 - After testing: list TriageFox in the GitHub Marketplace (free listing) and, optionally, Slack's app directory (reviewed).
