@@ -187,8 +187,8 @@ export default async function SetupPage() {
           summary={`${tools.length} connected: ${tools.map((c) => PROVIDER_NAMES[c.provider]).join(", ")}.`}
         >
           <p className="text-sm text-muted-foreground">
-            Choose Trello, Jira, Linear, GitHub Issues, or several. Each ticket goes to every tool
-            you connect.
+            Choose Trello, Jira, Linear, GitHub Issues, a Slack or Discord channel, or several. Each
+            ticket goes to every tool you connect.
           </p>
           <div className="mt-3 flex flex-wrap gap-3">
             <a
@@ -221,12 +221,20 @@ export default async function SetupPage() {
                 Connect GitHub
               </a>
             )}
+            {e.SLACK_CLIENT_ID && (
+              <a href="/api/connections/slack/start" className={buttonVariants({ size: "md" })}>
+                Connect Slack
+              </a>
+            )}
+            <a href="/app/connections/discord" className={buttonVariants({ size: "md" })}>
+              Connect Discord
+            </a>
           </div>
         </Step>
 
         <Step
           n={3}
-          title="Choose the board, project, team or repository"
+          title="Choose the board, project, team, repository or channel"
           state={state("target")}
           summary="Targets chosen."
         >

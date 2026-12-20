@@ -8,6 +8,7 @@ import { getConnectionView } from "@/lib/connections";
 import { env } from "@/lib/env";
 import { requireWorkspace } from "@/lib/workspace";
 import { ConnectionActions } from "../connection-actions";
+import { ChannelSettings } from "./channel-settings";
 import { ChatwootInboxes } from "./chatwoot-inboxes";
 import { GitHubPicker } from "./github-picker";
 import { JiraPicker } from "./jira-picker";
@@ -40,6 +41,9 @@ export default async function ConnectionPage({
     account?: string;
     installationId?: string;
     accountType?: string;
+    teamName?: string;
+    webhookName?: string;
+    channelType?: string;
     sites?: { id: string; name: string; url: string }[];
     defaults?: Record<string, unknown>;
   };
@@ -52,9 +56,13 @@ export default async function ConnectionPage({
           ? `Linear · ${meta.workspaceName ?? ""}`
           : conn.provider === "github"
             ? `GitHub · @${meta.account ?? ""}`
-            : conn.provider === "chatwoot"
-              ? `Chatwoot · ${meta.accountName ?? ""}`
-              : `Crisp · ${meta.websiteName ?? meta.websiteId ?? ""}`;
+            : conn.provider === "slack"
+              ? `Slack · ${meta.teamName ?? ""}`
+              : conn.provider === "discord"
+                ? `Discord · ${meta.webhookName ?? "webhook"}`
+                : conn.provider === "chatwoot"
+                  ? `Chatwoot · ${meta.accountName ?? ""}`
+                  : `Crisp · ${meta.websiteName ?? meta.websiteId ?? ""}`;
   const d = meta.defaults as
     | {
         boardId?: string;
@@ -69,6 +77,8 @@ export default async function ConnectionPage({
         repo?: string;
         fullName?: string;
         publicConfirmed?: boolean;
+        channelId?: string;
+        minPriority?: number;
       }
     | undefined;
   const slug = env().GITHUB_APP_SLUG;
@@ -98,7 +108,11 @@ export default async function ConnectionPage({
             ? "Chats from this website can now feed an automation."
             : conn.provider === "chatwoot"
               ? "Choose which inboxes TriageFox should watch, then finish the setup steps."
-              : "Next, choose where new tickets should go."}
+              : conn.provider === "discord"
+                ? "A test message was posted in the channel. Choose which tickets it should get."
+                : conn.provider === "slack"
+                  ? "Next, choose the channel new tickets should be posted in."
+                  : "Next, choose where new tickets should go."}
         </p>
       )}
       {conn.statusDetail && conn.status !== "active" && (
@@ -154,6 +168,24 @@ export default async function ConnectionPage({
           <GitHubPicker id={conn.id} current={d} manageUrl={githubManageUrl} />
         </Card>
       )}
+
+      {canManage &&
+        conn.status === "active" &&
+        (conn.provider === "slack" || conn.provider === "discord") && (
+          <Card>
+            <h2 className="mb-1 font-semibold">
+              {conn.provider === "slack" ? "Where should tickets be posted?" : "Which tickets?"}
+            </h2>
+            <p className="mb-4 text-sm text-muted-foreground">
+              Each ticket is posted as a message with its priority, type, description and the
+              customer's screenshots.{" "}
+              {conn.provider === "slack" || meta.channelType !== "text"
+                ? "Follow-ups and new reports go in its thread."
+                : "Follow-ups are posted as new messages that link to the ticket."}
+            </p>
+            <ChannelSettings id={conn.id} provider={conn.provider} current={d} />
+          </Card>
+        )}
 
       {canManage &&
         conn.status === "active" &&

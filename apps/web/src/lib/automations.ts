@@ -201,9 +201,9 @@ export async function enableBlocker(orgId: string, automationId: string): Promis
         ),
       );
     if (dests.length === 0)
-      return "Connect Trello, Jira, Linear or GitHub and choose where tickets should go first.";
+      return "Connect Trello, Jira, Linear, GitHub, Slack or Discord and choose where tickets should go first.";
     if (!dests.some((d) => d.status === "active"))
-      return "Your Trello, Jira, Linear or GitHub connection needs to be reconnected first.";
+      return "Your Trello, Jira, Linear, GitHub, Slack or Discord connection needs to be reconnected first.";
     return null;
   });
 }

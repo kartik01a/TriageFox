@@ -163,7 +163,9 @@ test("enabling needs a working destination", async () => {
   await page.goto("/app/automation");
   await page.getByRole("button", { name: "Turn on automation" }).click();
   await expect(
-    page.getByText(/Connect Trello, Jira, Linear or GitHub and choose where tickets should go/),
+    page.getByText(
+      /Connect Trello, Jira, Linear, GitHub, Slack or Discord and choose where tickets should go/,
+    ),
   ).toBeVisible();
   await db()
     .update(schema.automationDestinations)

@@ -28,6 +28,10 @@ const ERRORS: Record<string, string> = {
   github_state: "That GitHub connection attempt expired or was invalid. Please try again.",
   github_failed:
     "We couldn't finish connecting GitHub. Make sure you sign in with an account that can see the installation, then try again.",
+  slack_not_configured: "Slack isn't set up on this server yet.",
+  slack_denied: "Slack access was not granted. Connect again and choose Allow.",
+  slack_state: "That Slack connection attempt expired or was invalid. Please try again.",
+  slack_failed: "We couldn't finish connecting Slack. Please try again.",
   forbidden: "Only workspace owners and admins can connect tools.",
   inbox_limit:
     "Your plan's connected inboxes are all in use. Upgrade on the Billing page to connect another.",
@@ -39,6 +43,8 @@ function connectionLabel(c: ConnectionView) {
   if (c.provider === "jira") return m.siteName ?? "Jira site";
   if (c.provider === "linear") return m.workspaceName ?? "Linear workspace";
   if (c.provider === "github") return m.account ? `@${m.account}` : "GitHub installation";
+  if (c.provider === "slack") return m.teamName ?? "Slack workspace";
+  if (c.provider === "discord") return m.webhookName ?? "Discord channel";
   if (c.provider === "chatwoot") return m.accountName ?? "Chatwoot account";
   return m.websiteName ?? m.websiteId ?? "Crisp website";
 }
@@ -52,6 +58,12 @@ function targetSummary(c: ConnectionView) {
       : "Watching all inboxes";
   }
   if (!d) return c.provider === "crisp" ? null : "No target chosen yet";
+  const from =
+    Number(d.minPriority ?? 1) > 1 ? ` · P${d.minPriority} and above` : " · every ticket";
+  if (c.provider === "slack")
+    return d.channelName ? `Channel #${d.channelName}${from}` : "No channel chosen yet";
+  if (c.provider === "discord")
+    return `${d.channelType === "text" ? "Text" : "Forum"} channel${from}`;
   if (c.provider === "trello") return `${d.boardName} › ${d.listName}`;
   if (c.provider === "jira") return `Project ${d.projectName} (${d.projectKey})`;
   if (c.provider === "linear")
@@ -124,6 +136,24 @@ export default async function ConnectionsPage({
       connectHref: "/api/connections/github/start",
       enabled: !!(e.GITHUB_APP_SLUG && e.GITHUB_APP_CLIENT_ID),
     },
+    {
+      key: "slack" as const,
+      name: "Slack",
+      role: "Post tickets in a channel",
+      blurb:
+        "Add TriageFox to your Slack workspace, then choose the channel. Each ticket becomes a message; follow-ups go in its thread.",
+      connectHref: "/api/connections/slack/start",
+      enabled: !!e.SLACK_CLIENT_ID,
+    },
+    {
+      key: "discord" as const,
+      name: "Discord",
+      role: "Post tickets in a channel",
+      blurb:
+        "Paste a channel webhook address from your Discord server. In a forum channel each ticket becomes its own post.",
+      connectHref: "/app/connections/discord",
+      enabled: true,
+    },
   ];
 
   return (
@@ -152,8 +182,8 @@ export default async function ConnectionsPage({
       )}
 
       {providers
-        // Linear, GitHub and Chatwoot are optional and newer: hide them on servers that haven't set them up.
-        .filter((p) => !["linear", "github", "chatwoot"].includes(p.key) || p.enabled)
+        // Linear, GitHub, Slack and Chatwoot are optional and newer: hide them on servers that haven't set them up.
+        .filter((p) => !["linear", "github", "slack", "chatwoot"].includes(p.key) || p.enabled)
         .map((p) => {
           const mine = all.filter((c) => c.provider === p.key);
           return (
@@ -216,7 +246,9 @@ export default async function ConnectionsPage({
                                     ? "Team & labels"
                                     : p.key === "github"
                                       ? "Repository & labels"
-                                      : "Project, mappings & labels"
+                                      : p.key === "slack" || p.key === "discord"
+                                        ? "Channel settings"
+                                        : "Project, mappings & labels"
                                 : "Choose target"}
                           </Link>
                         )}
@@ -226,7 +258,9 @@ export default async function ConnectionsPage({
                             href={
                               p.key === "chatwoot"
                                 ? `/app/connections/chatwoot?reconnect=${c.id}`
-                                : p.connectHref
+                                : p.key === "discord"
+                                  ? "/app/connections/discord"
+                                  : p.connectHref
                             }
                             className="text-sm font-medium text-primary hover:underline"
                           >

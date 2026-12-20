@@ -56,6 +56,8 @@ export async function GET(req: Request, { params }: Params) {
           },
         });
       }
+      case "slack:channels":
+        return json({ ok: true, ...(await rpc().call("slack.listChannels", base)) });
       case "github:repos":
         return json({ ok: true, ...(await rpc().call("github.listRepos", base)) });
       case "linear:teams":
@@ -92,6 +94,11 @@ const githubBody = z.object({
   /** Required for a public repository: its issues can be read by anyone (ADR 0020). */
   publicConfirmed: z.boolean().default(false),
 });
+
+/** Slack and Discord: the lowest priority the channel hears about (ADR 0020). 1 = every ticket. */
+const minPriority = z.coerce.number().int().min(1).max(5).default(1);
+const slackBody = z.object({ channelId: z.string().regex(/^[CG][A-Z0-9]{2,30}$/), minPriority });
+const discordBody = z.object({ minPriority });
 
 /** Saves the chosen target as this connection's defaults, after re-checking it with the provider. */
 export async function PUT(req: Request, { params }: Params) {
@@ -221,6 +228,23 @@ export async function PUT(req: Request, { params }: Params) {
         public: !repo.private,
         ...(repo.private ? {} : { publicConfirmed: true }),
       };
+    } else if (c.conn.provider === "slack") {
+      const body = slackBody.safeParse(raw);
+      if (!body.success) return json({ ok: false, error: "Choose a channel." }, 400);
+      // The worker checks the bot can see the channel and joins it when public.
+      const ch = await rpc().call("slack.useChannel", { ...base, channelId: body.data.channelId });
+      defaults = {
+        channelId: ch.id,
+        channelName: ch.name,
+        isPrivate: ch.isPrivate,
+        minPriority: body.data.minPriority,
+      };
+    } else if (c.conn.provider === "discord") {
+      const body = discordBody.safeParse(raw);
+      if (!body.success) return json({ ok: false, error: "Choose a priority." }, 400);
+      // The channel type was proven by the test message when connecting; it cannot change here.
+      const channelType = c.conn.metadata.channelType === "text" ? "text" : "forum";
+      defaults = { channelType, minPriority: body.data.minPriority };
     } else {
       return json({ ok: false, error: "This connection has no target to choose." }, 400);
     }

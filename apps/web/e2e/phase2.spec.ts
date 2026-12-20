@@ -55,7 +55,10 @@ const wsName = `Acme ${Date.now()}`;
 let page: Page;
 let orgId: string;
 
-async function connectionsFor(org: string, provider?: "crisp" | "trello" | "jira" | "github") {
+async function connectionsFor(
+  org: string,
+  provider?: "crisp" | "trello" | "jira" | "github" | "slack" | "discord",
+) {
   const rows = await ownerDb()
     .select()
     .from(schema.connections)
@@ -94,8 +97,12 @@ test("connections page shows each provider, empty at first", async () => {
   // GitHub likewise needs its app's slug and client id (ADR 0020).
   const github = !!(process.env.GITHUB_APP_SLUG && process.env.GITHUB_APP_CLIENT_ID);
   await expect(page.getByRole("heading", { name: /^GitHub Issues/ })).toHaveCount(github ? 1 : 0);
+  // Slack needs its app's client id; Discord needs nothing (a pasted channel webhook).
+  const slack = !!process.env.SLACK_CLIENT_ID;
+  await expect(page.getByRole("heading", { name: /^Slack/ })).toHaveCount(slack ? 1 : 0);
+  await expect(page.getByRole("heading", { name: /^Discord/ })).toHaveCount(1);
   await expect(page.getByText("Not connected yet.")).toHaveCount(
-    3 + (linear ? 1 : 0) + (chatwoot ? 1 : 0) + (github ? 1 : 0),
+    4 + (linear ? 1 : 0) + (chatwoot ? 1 : 0) + (github ? 1 : 0) + (slack ? 1 : 0),
   );
   await expect(page.getByRole("link", { name: "AI key" })).toBeVisible();
 });
@@ -212,6 +219,50 @@ test("GitHub connect: install, then sign in; a forged state or installation leav
   await page.goto(`/api/connections/github/callback?code=fake-code-1234567&state=${goodState}`);
   await expect(page).toHaveURL(/error=github_failed/);
   expect(await connectionsFor(orgId, "github")).toHaveLength(0);
+});
+
+test("Slack connect: a forged or reused state is refused and nothing is kept", async () => {
+  test.skip(!env.SLACK_CLIENT_ID, "Slack is not configured");
+  const start = await page.request.get("/api/connections/slack/start", { maxRedirects: 0 });
+  expect(start.status()).toBe(307);
+  const authorize = new URL(start.headers().location ?? "");
+  expect(authorize.origin + authorize.pathname).toBe("https://slack.com/oauth/v2/authorize");
+  expect(authorize.searchParams.get("scope")).toBe(
+    "chat:write,channels:join,channels:read,groups:read,files:write",
+  );
+  expect(authorize.searchParams.get("redirect_uri")).toBe(`${BASE}/api/connections/slack/callback`);
+  const state = authorize.searchParams.get("state") ?? "";
+  await page.goto("/api/connections/slack/callback?code=fake-code-1234567&state=FORGED-STATE");
+  await expect(page).toHaveURL(/error=slack_state/);
+  await page.goto(`/api/connections/slack/callback?code=fake-code-1234567&state=${state}`);
+  await expect(page).toHaveURL(/error=slack_state/);
+  await page.goto("/api/connections/slack/callback?error=access_denied");
+  await expect(page).toHaveURL(/error=slack_denied/);
+  expect(await connectionsFor(orgId, "slack")).toHaveLength(0);
+});
+
+test("Discord connect accepts only a Discord webhook address", async () => {
+  await page.goto("/app/connections/discord");
+  await expect(page.getByRole("heading", { name: "Connect Discord" })).toBeVisible();
+  await page.getByLabel("Webhook URL").fill("https://evil.example/api/webhooks/1/abc");
+  await page.getByRole("button", { name: "Connect Discord" }).click();
+  await expect(page.getByText(/not a Discord webhook address/)).toBeVisible();
+
+  // Discord's host, but not a webhook path; and a request from another site.
+  const bad = await page.request.post("/api/connections/discord", {
+    data: { webhookUrl: "https://discord.com/api/users/@me", channelType: "forum" },
+    headers: { origin: BASE, "content-type": "application/json" },
+  });
+  expect(bad.status()).toBe(400);
+  const cross = await page.request.post("/api/connections/discord", {
+    data: {
+      webhookUrl: `https://discord.com/api/webhooks/123456789012345678/${"a".repeat(68)}`,
+      channelType: "forum",
+    },
+    headers: { origin: "https://evil.example", "content-type": "application/json" },
+  });
+  expect(cross.status()).toBe(403);
+  expect(await connectionsFor(orgId, "discord")).toHaveLength(0);
 });
 
 test("Trello connect needs a flow started from our app", async () => {

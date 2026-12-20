@@ -71,8 +71,8 @@ export default async function AutomationPage() {
       {automation.enabled && destinations.length > 0 && destinations.every((d) => !d.enabled) && (
         <p className="rounded-lg bg-danger/10 px-4 py-3 text-sm text-danger" role="alert">
           No tool is receiving tickets. Chats are still read, but new tickets are not created in
-          Trello, Jira, Linear or GitHub, and they are not sent later. Tick “Send tickets here” on
-          at least one below.
+          Trello, Jira, Linear, GitHub, Slack or Discord, and they are not sent later. Tick “Send
+          tickets here” on at least one below.
         </p>
       )}
 
@@ -105,7 +105,7 @@ export default async function AutomationPage() {
                   href="/app/connections"
                   className="block font-medium text-primary hover:underline"
                 >
-                  Connect Trello, Jira, Linear or GitHub
+                  Connect Trello, Jira, Linear, GitHub, Slack or Discord
                 </Link>
               </Card>
             ) : (
