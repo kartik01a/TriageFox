@@ -1,11 +1,11 @@
 import {
   JiraClient,
-  parseGitHubExternalId,
-  publicRepoSafe,
   linearFileMarkdown,
   linearPriority,
   markdownToAdf,
   ProviderError,
+  parseGitHubExternalId,
+  publicRepoSafe,
 } from "@triagefox/connectors";
 import { openSecret } from "@triagefox/crypto";
 import { and, eq, schema, withOrg } from "@triagefox/db";
@@ -22,9 +22,9 @@ import {
   ensureTrelloLabels,
   fileTools,
   githubBody,
-  swapGitHubPriority,
   isLinkable,
   type JiraConfig,
+  swapGitHubPriority,
   type TrelloConfig,
   trelloPriorityLabelIds,
 } from "./shared";
