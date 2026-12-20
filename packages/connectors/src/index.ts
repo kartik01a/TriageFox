@@ -3,6 +3,7 @@ export * from "./chatwoot";
 export * from "./chatwoot-events";
 export * from "./crisp";
 export * from "./crisp-events";
+export * from "./github";
 export * from "./http";
 export * from "./jira";
 export * from "./jira-mapping";
