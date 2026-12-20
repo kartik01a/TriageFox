@@ -23,6 +23,7 @@ One file per significant decision: `NNNN-short-name.md`. Don't edit an accepted 
 | [0017](0017-website-analytics.md) | Google Analytics on the public website only, after consent | Accepted |
 | [0018](0018-chatwoot-source.md) | Chatwoot: token connection, web-held hook secret, v4.11+, one account = one inbox | Accepted |
 | [0019](0019-crisp-link-code.md) | Crisp: link a website at install with a one-time code | Accepted |
+| [0020](0020-github-slack-discord-destinations.md) | GitHub Issues (GitHub App), Slack and Discord as full destinations | Accepted |
 
 ## Template
 

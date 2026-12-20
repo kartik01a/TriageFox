@@ -65,7 +65,9 @@ We add integrations **one at a time** after the MVP. Each new integration widens
 | 1 | **Trello** | **MVP** |
 | 1 | **Jira Cloud** | **MVP** |
 | 2 | **Linear** | **Done** 2026-11-24, live-tested ([integrations/linear.md](integrations/linear.md)) |
-| 3 | GitHub Issues | Planned (GitHub App; great for open-source/dev audience) |
+| 3 | **GitHub Issues** | **In progress** ([plan](plans/2026-12-20-github-slack-discord.md), [ADR 0020](decisions/0020-github-slack-discord-destinations.md)): GitHub App |
+| 3 | **Slack** | **In progress** (same plan): each ticket a message, follow-ups in its thread |
+| 3 | **Discord** | **In progress** (same plan): channel webhook; forum or text channels |
 | 4 | ClickUp | Planned |
 | 5 | Asana | Planned |
 | 6 | Notion (databases) | Planned |
@@ -73,7 +75,7 @@ We add integrations **one at a time** after the MVP. Each new integration widens
 | — | Monday, Azure DevOps, Shortcut, Jira Data Center | Ideas |
 
 ### Notifications
-Slack and Discord alerts (e.g. for P5 Critical tickets) and an email digest. Planned after the first extra source.
+Slack and Discord are now full destinations with a per-destination minimum priority, which also covers "tell us about P5 tickets" ([ADR 0020](decisions/0020-github-slack-discord-destinations.md)). An email digest stays an idea.
 
 ## Future updates (product features)
 
