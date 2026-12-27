@@ -14,14 +14,14 @@
     "keys": "tsx scripts/init-env.ts"
   },
   "dependencies": {
-    "libsodium-wrappers": "^0.8.4"
+    "libsodium-wrappers": "^0.9.0"
   },
   "devDependencies": {
     "@types/libsodium-wrappers": "^0.8.2",
     "@types/node": "^26.6.5",
-    "tsx": "^4.23.15",
+    "tsx": "^4.23.16",
     "typescript": "^7.0.2",
-    "vite": "^8.4.4",
-    "vitest": "^5.1.0"
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
   }
 }
