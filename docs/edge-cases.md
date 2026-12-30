@@ -63,6 +63,7 @@
 | Ticket confidence below the automation's threshold | Saved as `pending_review`, not sent (review queue in Phase 7) |
 | Ticket created but nowhere to send it (none set up, or every destination switched off on the Automation page) | Activity entry "not sent: no Trello or Jira destination is set up or switched on"; the Automation page warns while every destination is off. Not sent later. |
 | Follow-up arrives before the ticket exists in the tracker | The update job retries with growing delays until the ticket exists (8 attempts), then is skipped and logged |
+| Follow-up on an older ticket reaches a tool connected after it was made | The ticket is created in that tool first, then the follow-up is added (ADR 0021) |
 | Same follow-up job runs twice | `applied_to` records each destination; the comment is added once |
 | Someone edited the ticket description | Description and footer left alone; comments, labels and priority still updated; logged |
 | Another customer reports a ticket that is closed (Trello archived / Jira Done) | New ticket "(again)" that points to the old one, delivered to that tool only |

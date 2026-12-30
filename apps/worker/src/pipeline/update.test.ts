@@ -61,7 +61,7 @@ async function world(
     newPriority?: number;
     newDueDate?: string;
     attachmentIds?: string[];
-    ticketStatus?: "ok" | "pending" | "failed";
+    ticketStatus?: "ok" | "pending" | "failed" | "none";
     lastPushedAt?: Date;
   } = {},
 ) {
@@ -188,49 +188,51 @@ async function world(
       })
       .returning(),
   );
-  const [ticket] = await ins((tx) =>
-    tx
-      .insert(schema.destinationTickets)
-      .values({
-        orgId,
-        issueId: issue?.id ?? "",
-        destinationId: dest?.id ?? "",
-        status: o.ticketStatus ?? "ok",
-        externalId:
-          tool === "slack"
-            ? "C1/1.1"
-            : tool === "discord"
-              ? "T1/M1"
-              : tool === "trello"
-                ? "card1"
+  const [ticket] = await ins(async (tx) =>
+    o.ticketStatus === "none"
+      ? []
+      : tx
+          .insert(schema.destinationTickets)
+          .values({
+            orgId,
+            issueId: issue?.id ?? "",
+            destinationId: dest?.id ?? "",
+            status: o.ticketStatus ?? "ok",
+            externalId:
+              tool === "slack"
+                ? "C1/1.1"
+                : tool === "discord"
+                  ? "T1/M1"
+                  : tool === "trello"
+                    ? "card1"
+                    : tool === "linear"
+                      ? "ISS"
+                      : tool === "github"
+                        ? "acme/app#5"
+                        : "10",
+            externalKey:
+              tool === "jira"
+                ? "TF-10"
                 : tool === "linear"
-                  ? "ISS"
+                  ? "ACME-12"
                   : tool === "github"
-                    ? "acme/app#5"
-                    : "10",
-        externalKey:
-          tool === "jira"
-            ? "TF-10"
-            : tool === "linear"
-              ? "ACME-12"
-              : tool === "github"
-                ? "#5"
-                : null,
-        url:
-          tool === "slack"
-            ? "https://acme.slack.com/archives/C1/p11"
-            : tool === "discord"
-              ? "https://discord.com/channels/G1/T1/M1"
-              : tool === "github"
-                ? "https://github.com/acme/app/issues/5"
-                : tool === "trello"
-                  ? "https://trello.com/c/abc"
-                  : tool === "linear"
-                    ? "https://linear.app/acme/issue/ACME-12"
-                    : "https://x.atlassian.net/browse/TF-10",
-        lastPushedAt: o.lastPushedAt ?? new Date(Date.now() - 60_000),
-      })
-      .returning(),
+                    ? "#5"
+                    : null,
+            url:
+              tool === "slack"
+                ? "https://acme.slack.com/archives/C1/p11"
+                : tool === "discord"
+                  ? "https://discord.com/channels/G1/T1/M1"
+                  : tool === "github"
+                    ? "https://github.com/acme/app/issues/5"
+                    : tool === "trello"
+                      ? "https://trello.com/c/abc"
+                      : tool === "linear"
+                        ? "https://linear.app/acme/issue/ACME-12"
+                        : "https://x.atlassian.net/browse/TF-10",
+            lastPushedAt: o.lastPushedAt ?? new Date(Date.now() - 60_000),
+          })
+          .returning(),
   );
   const updateId = randomUUID();
   const contentSealed = await sealSecret(
@@ -481,6 +483,26 @@ describe("Trello follow-ups", () => {
     await run()(w.p, { finalAttempt: true });
     expect(net.calls).toHaveLength(0);
     expect(await kinds(w.threadId)).toContain("update_skipped");
+  });
+
+  it("a tool connected after the ticket was made gets the ticket first, then the follow-up", async () => {
+    net.reset();
+    net.routes.push(trelloBase);
+    delivered.length = 0;
+    const w = await world("trello", { kind: "duplicate", ticketStatus: "none" });
+    await expect(run()(w.p)).rejects.toThrow(/not delivered/);
+    expect(delivered).toEqual([
+      { orgId, issueId: expect.any(String), destinationId: w.p.destinationId },
+    ]);
+    expect(net.calls).toHaveLength(0);
+  });
+
+  it("a ticket still being created is not queued a second time", async () => {
+    net.reset();
+    delivered.length = 0;
+    const w = await world("trello", { ticketStatus: "pending" });
+    await expect(run()(w.p)).rejects.toThrow(/not delivered/);
+    expect(delivered).toHaveLength(0);
   });
 
   it("a revoked token pauses the connection", async () => {

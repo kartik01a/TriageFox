@@ -42,7 +42,7 @@ import {
 } from "./shared";
 
 export interface UpdateDeps extends DeliverDeps {
-  /** Queues delivery of a brand new issue (used for a regression of a closed ticket). */
+  /** Queues a delivery: a regression of a closed ticket, or an older ticket for a newly connected tool. */
   enqueueDelivery: (payload: DeliverPayload) => Promise<unknown>;
 }
 
@@ -132,6 +132,10 @@ export function createUpdate(deps: UpdateDeps) {
       });
 
     // The ticket is created by a separate job; wait for it (retry with backoff) instead of losing the update.
+    // No row at all means this tool was connected after the ticket was made: create it there first
+    // (ADR 0021). The delivery job id and the unique destination_tickets row stop double-creates.
+    if (!ticket && !opts.finalAttempt)
+      await deps.enqueueDelivery({ orgId: p.orgId, issueId: issue.id, destinationId: dest.id });
     if (!ticket || ticket.status === "pending") {
       if (opts.finalAttempt) {
         await markApplied();
