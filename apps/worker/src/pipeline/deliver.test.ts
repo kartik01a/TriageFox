@@ -930,7 +930,7 @@ describe("GitHub delivery", () => {
     const w2 = await world({ github: {}, bodyMd, attachmentIds: ["f1"] });
     await deliver()({ orgId, issueId: w2.issue?.id ?? "", destinationId: w2.github?.dest ?? "" });
     expect(githubCreate().body).toContain(
-      "See them in the [conversation](https://app.crisp.chat/website/w/inbox/sess/)",
+      "See it in the [conversation](https://app.crisp.chat/website/w/inbox/sess/)",
     );
   });
 

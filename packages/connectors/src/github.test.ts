@@ -257,6 +257,8 @@ describe("public repositories and ids", () => {
     expect(githubFilesNote(0)).toBe("");
     expect(githubFilesNote(2)).toBe("The customer attached 2 files in the conversation.");
     expect(githubFilesNote(1, "https://c/x")).toContain("[conversation](https://c/x)");
+    expect(githubFilesNote(1, "https://c/x")).toContain("See it in");
+    expect(githubFilesNote(3, "https://c/x")).toContain("See them in");
   });
 
   it("parses stored issue ids and refuses anything else", () => {

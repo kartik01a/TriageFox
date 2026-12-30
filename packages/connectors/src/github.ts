@@ -444,6 +444,6 @@ export function githubFilesNote(count: number, conversationUrl?: string) {
   if (count <= 0) return "";
   const what = count === 1 ? "1 file" : `${count} files`;
   return conversationUrl
-    ? `The customer attached ${what}. See them in the [conversation](${conversationUrl}).`
+    ? `The customer attached ${what}. See ${count === 1 ? "it" : "them"} in the [conversation](${conversationUrl}).`
     : `The customer attached ${what} in the conversation.`;
 }
