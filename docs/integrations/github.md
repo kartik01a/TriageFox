@@ -40,6 +40,10 @@ Added 2026-12-20 ([plan](../plans/2026-12-20-github-slack-discord.md), [ADR 0020
 ## Setup (operator)
 See [setup/providers.md](../setup/providers.md#github-github-app-optional). `GITHUB_APP_SLUG` and `GITHUB_APP_CLIENT_ID` go to web and worker; `GITHUB_APP_ID`, `GITHUB_APP_CLIENT_SECRET` and `GITHUB_APP_PRIVATE_KEY` to the **worker only**. Without the slug and client id, GitHub is hidden in the app.
 
+## Live test (2026-12-30)
+Confirmed on triagefox.com with a private repo: install and sign-in, issue created by the app with type and priority labels (created when missing), the files note, and a follow-up comment.
+
 ## Still to confirm live
+- A public repo (names and links removed).
 - That an edit made by the app shows the bot as `editor` (the human-edit check relies on it).
 - A transferred issue and an uninstall, end to end.

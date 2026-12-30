@@ -37,6 +37,8 @@ Added 2026-12-20 ([plan](../plans/2026-12-20-github-slack-discord.md), [ADR 0020
 ## Setup (operator)
 See [setup/providers.md](../setup/providers.md#slack-slack-app-optional). `SLACK_CLIENT_ID` → web and worker; `SLACK_CLIENT_SECRET` → **worker only**. Without the client id, Slack is hidden.
 
+## Live test (2026-12-30)
+Confirmed on triagefox.com: the `markdown` block renders headings, lists and bold in the desktop app; the screenshot uploads into the thread of a channel the bot joined; a follow-up is a thread reply; "Also in" links the GitHub issue.
+
 ## Still to confirm live
-- The `markdown` block renders headings and lists as expected in the desktop and mobile apps.
-- Uploading into a thread of a channel the bot joined, and a private channel after `/invite`.
+- The mobile app's rendering, a private channel after `/invite`, and the minimum-priority skip.
